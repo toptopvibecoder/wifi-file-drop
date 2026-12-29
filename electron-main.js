@@ -121,6 +121,19 @@ app.whenReady().then(async () => {
   server.onInstallUpdate = () => {
     if (autoUpdater) autoUpdater.quitAndInstall();
   };
+  server.onCheckUpdate = async () => {
+    if (!autoUpdater || !app.isPackaged) return { status: 'dev', version: app.getVersion() };
+    try {
+      const res = await autoUpdater.checkForUpdates();
+      const next = res && res.updateInfo && res.updateInfo.version;
+      if (next && next !== app.getVersion()) {
+        return { status: 'available', version: next };
+      }
+      return { status: 'up-to-date', version: app.getVersion() };
+    } catch (_) {
+      return { status: 'error', version: app.getVersion() };
+    }
+  };
 
   let started;
   try {

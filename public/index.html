@@ -3,134 +3,59 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Wi-Fi File Drop</title>
+  <title>File Drop</title>
   <link rel="apple-touch-icon" sizes="180x180" href="/icon-180.png?v=3" />
   <link rel="icon" type="image/png" sizes="180x180" href="/icon-180.png?v=3" />
   <link rel="manifest" href="/manifest.json" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="File Drop" />
-  <meta name="theme-color" content="#14aff5" />
+  <meta name="theme-color" content="#ffffff" />
   <style>
     :root {
-      --sidebar-bg: #f4faff;
-      --sidebar-text: #475569;
-      --sidebar-text-bright: #0f172a;
-      --sidebar-hover: #e6f4fe;
-      --sidebar-border: #dceefa;
-
-      --canvas-bg: #ffffff;
+      --bg: #ffffff;
+      --sidebar-bg: #fafafa;
       --surface: #ffffff;
-      --surface-subtle: #f5faff;
-      --border: #e2eff9;
-      --border-strong: #c7e2f6;
-      --text: #0f172a;
-      --text-muted: #64748b;
+      --surface-subtle: #f5f5f7;
+      --hover: #efefef;
+      --border: #e5e5e5;
+      --border-strong: #d4d4d4;
+      --text: #000000;
+      --text-muted: #666666;
 
       --accent: #14aff5;
-      --accent-hover: #0a97d9;
-      --accent-soft: #eff9ff;
-      --accent-border: #7dd3fc;
+      --accent-hover: #0d99d8;
+      --accent-soft: #f0f9ff;
+      --accent-text: #0284c7;
 
-      --danger: #e11d48;
-      --danger-soft: #fff1f2;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
       --success: #16a34a;
       --success-soft: #f0fdf4;
       --success-border: #bbf7d0;
     }
 
     [data-theme="dark"] {
-      --sidebar-bg: #0b1220;
-      --sidebar-text: #94a3b8;
-      --sidebar-text-bright: #f8fafc;
-      --sidebar-hover: #17233a;
-      --sidebar-border: #1e293b;
-
-      --canvas-bg: #0f172a;
-      --surface: #131e33;
-      --surface-subtle: #18253d;
-      --border: #1e2e4a;
-      --border-strong: #2c4166;
-      --text: #f1f5f9;
-      --text-muted: #94a3b8;
+      --bg: #000000;
+      --sidebar-bg: #000000;
+      --surface: #0a0a0a;
+      --surface-subtle: #141414;
+      --hover: #1c1c1c;
+      --border: #222222;
+      --border-strong: #333333;
+      --text: #ffffff;
+      --text-muted: #8e8e93;
 
       --accent: #14aff5;
-      --accent-hover: #38bdf8;
-      --accent-soft: #0e2238;
-      --accent-border: #1d4e78;
+      --accent-hover: #2ebbf8;
+      --accent-soft: #071b26;
+      --accent-text: #38bdf8;
 
-      --danger: #fb7185;
-      --danger-soft: #2e121b;
+      --danger: #f87171;
+      --danger-soft: #1f0a0a;
       --success: #4ade80;
-      --success-soft: #0d291a;
-      --success-border: #166534;
-    }
-
-    [data-theme="dark"] .qr-card {
-      background: #131e33;
-      box-shadow: none;
-    }
-    [data-theme="dark"] .nav-count {
-      background: #172a45;
-      color: #7dd3fc;
-    }
-    [data-theme="dark"] .btn-outline {
-      background: transparent;
-    }
-    [data-theme="dark"] .btn-ghost:hover:not(:disabled) {
-      background: #1e2f4d;
-    }
-    [data-theme="dark"] .dropzone:hover,
-    [data-theme="dark"] .dropzone.dragover {
-      background: #122b47;
-    }
-    [data-theme="dark"] .progress-track {
-      background: #1e2e4a;
-    }
-    [data-theme="dark"] .note-composer textarea,
-    [data-theme="dark"] .search-input {
-      background: #0f172a;
-      color: var(--text);
-    }
-    [data-theme="dark"] .result-banner {
-      color: #86efac;
-    }
-    [data-theme="dark"] .modal-card {
-      background: #131e33;
-      color: var(--text);
-    }
-    [data-theme="dark"] .dropzone-art path[fill="#ffffff"] {
-      fill: #131e33;
-    }
-
-    .theme-btn {
-      width: 32px;
-      height: 32px;
-      border-radius: 999px;
-      border: 1px solid var(--border-strong);
-      background: var(--surface-subtle);
-      color: var(--text);
-      display: grid;
-      place-items: center;
-      cursor: pointer;
-      transition: background 0.15s, border-color 0.15s;
-      flex-shrink: 0;
-    }
-    .theme-btn:hover { border-color: var(--accent); color: var(--accent); }
-
-    .update-banner {
-      background: var(--accent-soft);
-      border: 1px solid var(--accent-border);
-      color: var(--text);
-      border-radius: 12px;
-      padding: 10px 14px;
-      margin-bottom: 14px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      font-size: 0.85rem;
-      font-weight: 600;
+      --success-soft: #061b0e;
+      --success-border: #14532d;
     }
 
     * { box-sizing: border-box; }
@@ -139,65 +64,71 @@
       margin: 0;
       padding: 0;
       height: 100%;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-      background: var(--canvas-bg);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, system-ui, sans-serif;
+      background: var(--bg);
       color: var(--text);
       line-height: 1.45;
       -webkit-font-smoothing: antialiased;
+      transition: background-color 180ms ease, color 180ms ease;
     }
 
     .hidden { display: none !important; }
+    .nums { font-variant-numeric: tabular-nums; }
 
-    /* Shell Layout */
+    /* Shell */
     .shell {
       display: flex;
       min-height: 100dvh;
       height: 100%;
     }
 
-    /* Clean Light Blue & White Left Sidebar (Desktop / Laptop) */
+    /* Sidebar (Desktop) */
     .sidebar {
-      width: 236px;
+      width: 240px;
       flex-shrink: 0;
       background: var(--sidebar-bg);
-      border-right: 1px solid var(--sidebar-border);
-      color: var(--sidebar-text);
+      border-right: 1px solid var(--border);
       display: flex;
       flex-direction: column;
-      padding: 22px 0 18px;
+      padding: 20px 12px 16px;
       user-select: none;
     }
 
     .sidebar-brand {
       display: flex;
       align-items: center;
+      justify-content: space-between;
+      padding: 0 8px 20px;
+    }
+
+    .brand-left {
+      display: flex;
+      align-items: center;
       gap: 10px;
-      padding: 0 20px 22px;
     }
 
     .brand-icon {
-      width: 32px;
-      height: 32px;
-      border-radius: 9px;
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
       overflow: hidden;
       flex-shrink: 0;
-      background: #fff;
+      background: #ffffff;
       border: 1px solid var(--border);
     }
     .brand-icon img { width: 100%; height: 100%; display: block; }
 
     .brand-name {
-      color: var(--sidebar-text-bright);
-      font-size: 1.05rem;
+      color: var(--text);
+      font-size: 1rem;
       font-weight: 700;
-      letter-spacing: -0.02em;
+      letter-spacing: -0.025em;
     }
 
     .nav-list {
       display: flex;
       flex-direction: column;
-      gap: 3px;
-      padding: 0 10px;
+      gap: 2px;
     }
 
     .nav-item {
@@ -208,32 +139,36 @@
       width: 100%;
       border: none;
       background: transparent;
-      color: var(--sidebar-text);
+      color: var(--text-muted);
       font-family: inherit;
-      font-size: 0.88rem;
+      font-size: 0.875rem;
       font-weight: 500;
-      padding: 10px 14px;
-      border-radius: 10px;
+      padding: 9px 12px;
+      border-radius: 8px;
       cursor: pointer;
       text-align: left;
-      transition: background 0.15s, color 0.15s;
+      transition: background-color 120ms ease, color 120ms ease, transform 80ms ease;
     }
 
     .nav-item:hover {
-      background: var(--sidebar-hover);
+      background: var(--hover);
       color: var(--text);
+    }
+
+    .nav-item:active {
+      transform: scale(0.98);
     }
 
     .nav-item.active {
       background: var(--accent);
-      color: #fff;
+      color: #ffffff;
       font-weight: 600;
     }
 
     .nav-left {
       display: flex;
       align-items: center;
-      gap: 11px;
+      gap: 10px;
     }
 
     .nav-count {
@@ -241,45 +176,46 @@
       font-weight: 600;
       padding: 1px 7px;
       border-radius: 999px;
-      background: #e1f1fc;
-      color: #0369a1;
+      background: var(--surface-subtle);
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
     }
+
     .nav-item.active .nav-count {
-      background: rgba(255, 255, 255, 0.25);
-      color: #fff;
+      background: rgba(255, 255, 255, 0.22);
+      color: #ffffff;
     }
 
     .sidebar-divider {
       height: 1px;
-      background: var(--sidebar-border);
-      margin: 16px 18px;
+      background: var(--border);
+      margin: 16px 8px;
     }
 
     .sidebar-footer {
       margin-top: auto;
-      padding: 0 16px;
+      padding: 0 4px;
     }
 
     .qr-card {
-      background: #ffffff;
+      background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 14px;
+      border-radius: 12px;
       padding: 12px;
       text-align: center;
-      box-shadow: 0 2px 8px rgba(20, 175, 245, 0.06);
     }
 
     .qr-frame {
-      width: 132px;
-      height: 132px;
+      width: 128px;
+      height: 128px;
       margin: 0 auto 10px;
-      background: #fff;
-      border-radius: 10px;
-      padding: 4px;
+      background: #ffffff;
+      border-radius: 8px;
+      padding: 5px;
       cursor: pointer;
-      transition: transform 0.15s;
+      transition: transform 120ms ease;
     }
-    .qr-frame:hover { transform: scale(1.03); }
+    .qr-frame:active { transform: scale(0.97); }
     .qr-frame img {
       width: 100%;
       height: 100%;
@@ -290,16 +226,16 @@
     .qr-title {
       color: var(--text);
       font-size: 0.78rem;
-      font-weight: 700;
-      margin-bottom: 3px;
+      font-weight: 600;
+      margin-bottom: 2px;
     }
 
     .qr-url {
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       font-size: 0.72rem;
-      color: var(--accent-hover);
+      color: var(--accent-text);
       word-break: break-all;
-      margin-bottom: 8px;
+      margin-bottom: 10px;
     }
 
     .qr-btn-row {
@@ -312,48 +248,68 @@
       border: 1px solid var(--border-strong);
       background: var(--surface-subtle);
       color: var(--text);
-      font-size: 0.72rem;
+      font-family: inherit;
+      font-size: 0.74rem;
       font-weight: 600;
       padding: 5px 6px;
-      border-radius: 7px;
+      border-radius: 6px;
       cursor: pointer;
+      transition: background-color 120ms ease, transform 80ms ease;
     }
-    .sidebar-mini-btn:hover { background: var(--sidebar-hover); border-color: var(--accent); color: var(--accent-hover); }
+    .sidebar-mini-btn:hover { background: var(--hover); }
+    .sidebar-mini-btn:active { transform: scale(0.97); }
 
-    .sidebar-status {
+    .sidebar-meta {
       display: flex;
       align-items: center;
-      justify-content: center;
-      gap: 6px;
+      justify-content: space-between;
       margin-top: 12px;
-      font-size: 0.76rem;
+      padding: 0 4px;
+      font-size: 0.74rem;
       color: var(--text-muted);
+    }
+
+    .status-inline {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
     }
 
     .status-dot {
       width: 7px;
       height: 7px;
       border-radius: 50%;
-      background: #94a3b8;
+      background: var(--text-muted);
     }
-    .status-dot.online { background: #22c55e; }
+    .status-dot.online { background: var(--success); }
 
-    /* Phone Top Bar (Hidden on Desktop) */
+    .update-link {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 0.74rem;
+      font-weight: 500;
+      cursor: pointer;
+      padding: 2px 4px;
+      border-radius: 4px;
+    }
+    .update-link:hover { color: var(--accent); }
+
+    /* Mobile Header */
     .mobile-header {
       display: none;
-      background: var(--accent);
-      color: #fff;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
       padding: 12px 16px;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
     }
-    .mobile-header .brand-name { color: #fff; }
-    .mobile-header .brand-icon { border-color: rgba(255,255,255,0.4); }
 
     .mobile-tabs {
       display: none;
-      background: var(--surface-subtle);
+      background: var(--bg);
       border-bottom: 1px solid var(--border);
       padding: 8px 12px;
       gap: 6px;
@@ -361,29 +317,28 @@
 
     .mobile-tab {
       flex: 1;
-      border: none;
-      background: transparent;
+      border: 1px solid transparent;
+      background: var(--surface-subtle);
       color: var(--text-muted);
+      font-family: inherit;
       font-size: 0.84rem;
       font-weight: 600;
       padding: 8px 6px;
-      border-radius: 9px;
+      border-radius: 8px;
       cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 5px;
+      transition: background-color 120ms ease, color 120ms ease, transform 80ms ease;
     }
+    .mobile-tab:active { transform: scale(0.97); }
     .mobile-tab.active {
       background: var(--accent);
-      color: #fff;
+      color: #ffffff;
     }
 
-    /* Main Right White Canvas */
+    /* Main Canvas */
     .main {
       flex: 1;
       min-width: 0;
-      background: var(--canvas-bg);
+      background: var(--bg);
       display: flex;
       flex-direction: column;
       overflow-y: auto;
@@ -394,28 +349,29 @@
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      padding: 22px 30px 14px;
+      padding: 20px 28px 14px;
+      border-bottom: 1px solid var(--border);
       flex-wrap: wrap;
     }
 
     .page-title {
       margin: 0;
-      font-size: 1.3rem;
+      font-size: 1.25rem;
       font-weight: 700;
-      letter-spacing: -0.02em;
+      letter-spacing: -0.025em;
       color: var(--text);
     }
 
     .header-actions {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
       flex-wrap: wrap;
     }
 
     .main-body {
       flex: 1;
-      padding: 6px 30px 36px;
+      padding: 20px 28px 36px;
       display: flex;
       flex-direction: column;
     }
@@ -425,76 +381,112 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 7px;
-      padding: 9px 18px;
-      border-radius: 999px;
-      border: 1.5px solid transparent;
+      gap: 6px;
+      padding: 8px 15px;
+      border-radius: 8px;
+      border: 1px solid transparent;
       font-family: inherit;
-      font-size: 0.86rem;
+      font-size: 0.84rem;
       font-weight: 600;
       cursor: pointer;
-      transition: background 0.15s, border-color 0.15s, transform 0.1s, opacity 0.15s;
+      transition: background-color 120ms ease, border-color 120ms ease, transform 80ms ease;
       text-decoration: none;
       white-space: nowrap;
     }
-    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
-    .btn-primary { background: var(--accent); color: #fff; }
+    .btn:active:not(:disabled) { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .btn-primary { background: var(--accent); color: #ffffff; }
     .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
-    .btn-outline { background: #fff; border-color: var(--accent-border); color: var(--accent); }
-    .btn-outline:hover:not(:disabled) { background: var(--accent-soft); }
-    .btn-ghost { background: var(--surface-subtle); color: var(--text); border-color: var(--border); }
-    .btn-ghost:hover:not(:disabled) { background: #e6f4fe; }
-    .btn-danger-ghost { background: transparent; color: var(--danger); padding: 6px 10px; font-size: 0.82rem; border-radius: 8px; }
+
+    .btn-outline { background: transparent; border-color: var(--border-strong); color: var(--text); }
+    .btn-outline:hover:not(:disabled) { background: var(--hover); }
+
+    .btn-ghost { background: var(--surface-subtle); border-color: var(--border); color: var(--text); }
+    .btn-ghost:hover:not(:disabled) { background: var(--hover); }
+
+    .btn-danger-ghost { background: transparent; color: var(--danger); padding: 6px 10px; font-size: 0.82rem; }
     .btn-danger-ghost:hover { background: var(--danger-soft); }
-    .btn-sm { padding: 6px 13px; font-size: 0.8rem; }
+
+    .btn-sm { padding: 6px 12px; font-size: 0.8rem; }
+
+    .theme-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      color: var(--text);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: background-color 120ms ease, transform 80ms ease;
+      flex-shrink: 0;
+    }
+    .theme-btn:hover { background: var(--hover); }
+    .theme-btn:active { transform: scale(0.94); }
 
     .stream-picker {
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      font-size: 0.8rem;
+      font-size: 0.78rem;
       font-weight: 600;
       color: var(--text-muted);
       background: var(--surface-subtle);
       border: 1px solid var(--border);
       padding: 5px 10px;
-      border-radius: 999px;
+      border-radius: 8px;
     }
     .stream-picker select {
       border: none;
       background: transparent;
-      color: var(--accent);
-      font-size: 0.82rem;
+      color: var(--text);
+      font-size: 0.8rem;
       font-weight: 700;
       cursor: pointer;
       outline: none;
     }
+    [data-theme="dark"] .stream-picker select option {
+      background: #0a0a0a;
+      color: #ffffff;
+    }
 
-    /* Result Banner */
-    .result-banner {
-      background: var(--success-soft);
-      border: 1px solid var(--success-border);
-      color: #166534;
-      border-radius: 12px;
+    /* Banners */
+    .result-banner,
+    .update-banner {
+      border-radius: 10px;
       padding: 10px 14px;
       margin-bottom: 16px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      font-size: 0.86rem;
+      font-size: 0.84rem;
       font-weight: 600;
     }
 
-    /* File Flow Signature Dropzone */
-    .dropzone {
+    .result-banner {
+      background: var(--success-soft);
+      border: 1px solid var(--success-border);
+      color: var(--success);
+    }
+
+    .update-banner {
       background: var(--accent-soft);
-      border: 2px dashed var(--accent-border);
-      border-radius: 16px;
-      padding: 48px 24px;
+      border: 1px solid var(--accent);
+      color: var(--text);
+    }
+
+    /* Dropzone */
+    .dropzone {
+      background: var(--surface-subtle);
+      border: 1.5px dashed var(--border-strong);
+      border-radius: 12px;
+      padding: 44px 24px;
       text-align: center;
       cursor: pointer;
-      transition: border-color 0.15s, background 0.15s;
+      transition: border-color 120ms ease, background-color 120ms ease;
       margin-bottom: 20px;
       display: flex;
       flex-direction: column;
@@ -502,28 +494,26 @@
       justify-content: center;
     }
 
-    .dropzone.compact {
-      padding: 26px 20px;
-    }
+    .dropzone.compact { padding: 24px 20px; }
 
     .dropzone:hover, .dropzone.dragover {
       border-color: var(--accent);
-      background: #e3f5ff;
+      background: var(--accent-soft);
     }
 
-    .dropzone-art {
-      margin-bottom: 14px;
+    .dropzone-icon {
+      margin-bottom: 12px;
       color: var(--accent);
     }
 
     .dropzone-title {
-      font-size: 0.98rem;
+      font-size: 0.94rem;
       font-weight: 600;
       color: var(--text);
-      margin: 0 0 14px;
+      margin: 0 0 12px;
     }
 
-    /* Transfer Progress Queue */
+    /* Transfer Progress */
     .queue-list {
       display: flex;
       flex-direction: column;
@@ -534,8 +524,8 @@
     .queue-item {
       background: var(--surface-subtle);
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 11px 14px;
+      border-radius: 10px;
+      padding: 10px 14px;
     }
 
     .queue-top {
@@ -544,7 +534,7 @@
       justify-content: space-between;
       gap: 10px;
       margin-bottom: 7px;
-      font-size: 0.85rem;
+      font-size: 0.84rem;
     }
 
     .queue-name {
@@ -558,11 +548,12 @@
       color: var(--text-muted);
       font-size: 0.78rem;
       flex-shrink: 0;
+      font-variant-numeric: tabular-nums;
     }
 
     .progress-track {
-      height: 6px;
-      background: #dceefa;
+      height: 5px;
+      background: var(--border);
       border-radius: 999px;
       overflow: hidden;
     }
@@ -571,14 +562,14 @@
       height: 100%;
       width: 0%;
       background: var(--accent);
-      transition: width 0.08s linear;
+      transition: width 80ms linear;
     }
 
-    /* Clean List Cards */
+    /* List Cards */
     .list-card {
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 14px;
+      border-radius: 12px;
       overflow: hidden;
       margin-bottom: 16px;
     }
@@ -594,30 +585,31 @@
     }
 
     .list-title {
-      font-size: 0.88rem;
+      font-size: 0.86rem;
       font-weight: 700;
       color: var(--text);
     }
 
     .search-input {
-      padding: 6px 12px;
-      font-size: 0.84rem;
+      padding: 6px 11px;
+      font-size: 0.82rem;
       border: 1px solid var(--border-strong);
-      border-radius: 999px;
+      border-radius: 8px;
       outline: none;
       min-width: 180px;
       background: var(--surface-subtle);
+      color: var(--text);
     }
-    .search-input:focus { border-color: var(--accent); background: #fff; }
+    .search-input:focus { border-color: var(--accent); background: var(--surface); }
 
     .item-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      padding: 12px 16px;
+      padding: 11px 16px;
       border-bottom: 1px solid var(--border);
-      transition: background 0.12s;
+      transition: background-color 100ms ease;
     }
     .item-row:last-child { border-bottom: none; }
     .item-row:hover { background: var(--surface-subtle); }
@@ -631,32 +623,33 @@
     }
 
     .ext-badge {
-      width: 38px;
-      height: 38px;
-      border-radius: 10px;
-      background: var(--accent-soft);
-      color: var(--accent);
-      font-size: 0.68rem;
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      font-size: 0.66rem;
       font-weight: 700;
       text-transform: uppercase;
       display: grid;
       place-items: center;
       flex-shrink: 0;
-      letter-spacing: 0.02em;
     }
 
     .item-info { min-width: 0; flex: 1; }
     .item-name {
-      font-size: 0.9rem;
+      font-size: 0.88rem;
       font-weight: 600;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
     .item-meta {
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       color: var(--text-muted);
       margin-top: 2px;
+      font-variant-numeric: tabular-nums;
     }
 
     .item-actions {
@@ -685,35 +678,36 @@
     }
     .device-badge.peer {
       background: var(--accent-soft);
-      color: var(--accent);
-      border-color: var(--accent-border);
+      color: var(--accent-text);
+      border-color: var(--accent);
     }
 
     .empty-state {
       padding: 32px 20px;
       text-align: center;
       color: var(--text-muted);
-      font-size: 0.88rem;
+      font-size: 0.86rem;
     }
 
     /* Notes Composer */
     .note-composer {
       background: var(--surface-subtle);
       border: 1px solid var(--border);
-      border-radius: 14px;
+      border-radius: 12px;
       padding: 14px;
       margin-bottom: 16px;
     }
 
     .note-composer textarea {
       width: 100%;
-      min-height: 86px;
+      min-height: 84px;
       padding: 10px 12px;
       font-family: inherit;
-      font-size: 0.92rem;
+      font-size: 0.9rem;
       border: 1px solid var(--border-strong);
-      border-radius: 10px;
-      background: #fff;
+      border-radius: 8px;
+      background: var(--surface);
+      color: var(--text);
       resize: vertical;
       outline: none;
       margin-bottom: 10px;
@@ -723,35 +717,38 @@
     .note-text {
       white-space: pre-wrap;
       word-break: break-word;
-      font-size: 0.9rem;
+      font-size: 0.88rem;
       margin: 0 0 4px;
     }
-    .note-text a { color: var(--accent); }
+    .note-text a { color: var(--accent-text); }
 
-    /* QR Enlarge Modal */
+    /* QR Modal */
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(15, 12, 32, 0.6);
+      background: rgba(0, 0, 0, 0.72);
       display: grid;
       place-items: center;
       padding: 20px;
       z-index: 1000;
     }
     .modal-card {
-      background: #fff;
-      border-radius: 18px;
-      padding: 26px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 24px;
       text-align: center;
-      max-width: 340px;
+      max-width: 320px;
       width: 100%;
-      box-shadow: 0 24px 48px rgba(0, 0, 0, 0.28);
     }
     .modal-card img {
-      width: 240px;
-      height: 240px;
+      width: 228px;
+      height: 228px;
       display: block;
       margin: 0 auto 12px;
+      background: #ffffff;
+      padding: 8px;
+      border-radius: 10px;
       image-rendering: pixelated;
     }
 
@@ -761,17 +758,16 @@
       bottom: 20px;
       left: 50%;
       transform: translateX(-50%);
-      background: #0f172a;
-      color: #fff;
-      padding: 9px 18px;
-      border-radius: 999px;
-      font-size: 0.84rem;
-      font-weight: 500;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+      background: var(--text);
+      color: var(--bg);
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      font-weight: 600;
       z-index: 999;
       opacity: 0;
       pointer-events: none;
-      transition: opacity 0.2s;
+      transition: opacity 160ms ease;
     }
     .toast.show { opacity: 1; }
 
@@ -780,43 +776,47 @@
     body.is-phone .sidebar { display: none; }
     body.is-phone .mobile-header { display: flex; }
     body.is-phone .mobile-tabs { display: flex; }
-    body.is-phone .main-header { padding: 14px 16px 8px; }
-    body.is-phone .main-body { padding: 6px 16px 32px; }
-    body.is-phone .page-title { font-size: 1.1rem; }
+    body.is-phone .main-header { padding: 14px 16px 10px; }
+    body.is-phone .main-body { padding: 14px 16px 32px; }
+    body.is-phone .page-title { font-size: 1.08rem; }
 
     @media (max-width: 720px) {
       .shell { flex-direction: column; }
       .sidebar { display: none; }
       .mobile-header { display: flex; }
       .mobile-tabs { display: flex; }
-      .main-header { padding: 14px 16px 8px; }
-      .main-body { padding: 6px 16px 32px; }
+      .main-header { padding: 14px 16px 10px; }
+      .main-body { padding: 14px 16px 32px; }
       .item-row { flex-direction: column; align-items: stretch; gap: 8px; }
       .item-actions { justify-content: flex-end; }
       .search-input { width: 100%; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition: none !important; }
     }
   </style>
 </head>
 <body>
 
   <div class="shell">
-    <!-- DARK LEFT SIDEBAR (Laptop / Desktop) -->
+    <!-- SIDEBAR (Desktop) -->
     <aside class="sidebar">
-      <div class="sidebar-brand" style="justify-content:space-between;">
-        <div style="display:flex;align-items:center;gap:10px;">
+      <div class="sidebar-brand">
+        <div class="brand-left">
           <div class="brand-icon"><img src="/icon-180.png?v=3" alt="" /></div>
           <span class="brand-name">File Drop</span>
         </div>
         <button id="themeToggleBtn" class="theme-btn" type="button" title="Toggle Dark Mode" aria-label="Toggle Dark Mode">
-          <svg id="themeIconSun" class="hidden" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
-          <svg id="themeIconMoon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          <svg id="themeIconSun" class="hidden" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+          <svg id="themeIconMoon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
         </button>
       </div>
 
       <nav class="nav-list" role="tablist">
         <button class="nav-item active" data-tab="files" role="tab">
           <span class="nav-left">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
             </svg>
             My Files
@@ -826,7 +826,7 @@
 
         <button class="nav-item" data-tab="notes" role="tab">
           <span class="nav-left">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
             </svg>
             Text &amp; Links
@@ -836,7 +836,7 @@
 
         <button class="nav-item" data-tab="devices" role="tab">
           <span class="nav-left">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M5 12.55a11 11 0 0 1 14.08 0"/>
               <path d="M1.42 9a16 16 0 0 1 21.16 0"/>
               <path d="M8.53 16.11a6 6 0 0 1 6.95 0"/>
@@ -863,24 +863,27 @@
           </div>
         </div>
 
-        <div class="sidebar-status">
-          <span id="sidebarDot" class="status-dot"></span>
-          <span id="sidebarPeerText">Waiting for phone</span>
+        <div class="sidebar-meta">
+          <span class="status-inline">
+            <span id="sidebarDot" class="status-dot"></span>
+            <span id="sidebarPeerText">Waiting</span>
+          </span>
+          <button id="checkUpdateBtn" type="button" class="update-link hidden" title="Check GitHub for updates">v1.0.1</button>
         </div>
       </div>
     </aside>
 
-    <!-- MOBILE HEADER (Phone Only) -->
+    <!-- MOBILE HEADER (Phone) -->
     <div class="mobile-header">
-      <div style="display:flex;align-items:center;gap:9px;">
+      <div class="brand-left">
         <div class="brand-icon" style="width:28px;height:28px;"><img src="/icon-180.png?v=3" alt="" /></div>
-        <span class="brand-name" style="font-size:0.98rem;">File Drop</span>
+        <span class="brand-name">File Drop</span>
       </div>
       <div style="display:flex;align-items:center;gap:8px;">
-        <button id="mobileThemeBtn" class="theme-btn" type="button" title="Toggle Dark Mode" style="background:rgba(255,255,255,0.2);border-color:rgba(255,255,255,0.35);color:#fff;">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        <button id="mobileThemeBtn" class="theme-btn" type="button" title="Toggle Dark Mode" aria-label="Toggle Dark Mode">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
         </button>
-        <span id="mobileStatusPill" style="font-size:0.74rem;color:#ffffff;background:rgba(255,255,255,0.2);padding:3px 9px;border-radius:999px;font-weight:600;">● Connected</span>
+        <span class="device-badge online">Connected</span>
       </div>
     </div>
 
@@ -890,12 +893,12 @@
       <button class="mobile-tab" data-tab="devices">Devices</button>
     </div>
 
-    <!-- RIGHT WHITE CANVAS -->
+    <!-- MAIN CANVAS -->
     <main class="main">
       <header class="main-header">
         <h1 id="pageTitle" class="page-title">My Files</h1>
         <div class="header-actions">
-          <label class="stream-picker" title="Parallel connections for uploads & downloads">
+          <label class="stream-picker" title="Parallel connections for uploads and downloads">
             Streams
             <select id="streamSelect">
               <option value="1">1</option>
@@ -906,7 +909,7 @@
             </select>
           </label>
           <button id="openFolderBtn" class="btn btn-ghost btn-sm hidden">Open Folder</button>
-          <button id="topUploadBtn" class="btn btn-primary btn-sm">+ Send Files</button>
+          <button id="topUploadBtn" class="btn btn-primary btn-sm">Send Files</button>
           <button id="stopServerBtn" class="btn btn-ghost btn-sm hidden">Stop</button>
         </div>
       </header>
@@ -918,8 +921,8 @@
         </div>
 
         <div id="resultBanner" class="result-banner hidden">
-          <span id="resultBannerText"></span>
-          <button id="closeResultBtn" type="button" style="border:none;background:transparent;color:#166534;font-size:1.1rem;cursor:pointer;line-height:1;">×</button>
+          <span id="resultBannerText" class="nums"></span>
+          <button id="closeResultBtn" type="button" style="border:none;background:transparent;color:inherit;font-size:1.1rem;cursor:pointer;line-height:1;">×</button>
         </div>
 
         <input id="fileInput" type="file" multiple class="hidden" />
@@ -927,21 +930,15 @@
         <!-- FILES TAB -->
         <section id="filesTab">
           <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Upload files">
-            <div class="dropzone-art" aria-hidden="true">
-              <svg width="56" height="56" viewBox="0 0 64 64" fill="none">
-                <path d="M20 44h26a11 11 0 0 0 2.1-21.8A15 15 0 0 0 19.2 19 12 12 0 0 0 20 44Z" stroke="#14aff5" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="#ffffff"/>
-                <path d="M32 39V25m0 0-5.5 5.5M32 25l5.5 5.5" stroke="#14aff5" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
-              </svg>
-            </div>
-            <p id="dropzoneTitle" class="dropzone-title">Click or Drag &amp; Drop files here</p>
-            <button type="button" id="chooseFilesBtn" class="btn btn-outline btn-sm">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <div class="dropzone-icon" aria-hidden="true">
+              <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
                 <polyline points="17 8 12 3 7 8"/>
                 <line x1="12" y1="3" x2="12" y2="15"/>
               </svg>
-              Browse
-            </button>
+            </div>
+            <p id="dropzoneTitle" class="dropzone-title">Drop files here or browse</p>
+            <button type="button" id="chooseFilesBtn" class="btn btn-outline btn-sm">Browse</button>
           </div>
 
           <div id="incomingQueue" class="queue-list hidden"></div>
@@ -959,7 +956,7 @@
         <!-- NOTES TAB -->
         <section id="notesTab" class="hidden">
           <div class="note-composer">
-            <textarea id="noteInput" placeholder="Paste a link, code, or quick note to send between your phone and laptop..."></textarea>
+            <textarea id="noteInput" placeholder="Paste a link or note to share between devices..."></textarea>
             <div style="display:flex;justify-content:flex-end;">
               <button id="sendNoteBtn" class="btn btn-primary btn-sm">Send Text</button>
             </div>
@@ -979,7 +976,7 @@
             <div class="list-header">
               <div>
                 <span class="list-title">Nearby File Drop Devices</span>
-                <div id="scanSubtitle" class="item-meta">Auto-searching Wi-Fi for File Drop apps &amp; open links...</div>
+                <div id="scanSubtitle" class="item-meta">Searching Wi-Fi for File Drop apps and open links</div>
               </div>
               <button id="scanWifiBtn" class="btn btn-primary btn-sm">Scan Wi-Fi</button>
             </div>
@@ -994,7 +991,7 @@
   <div id="qrModal" class="modal-backdrop hidden">
     <div class="modal-card">
       <img id="qrModalImg" alt="Scan on phone" />
-      <div id="qrModalUrl" style="font-family:ui-monospace,Consolas,monospace;font-size:0.9rem;font-weight:600;color:var(--accent);margin-bottom:14px;word-break:break-all;"></div>
+      <div id="qrModalUrl" style="font-family:ui-monospace,Consolas,monospace;font-size:0.86rem;font-weight:600;color:var(--accent-text);margin-bottom:14px;word-break:break-all;"></div>
       <button id="closeQrModalBtn" class="btn btn-primary btn-sm" style="width:100%;">Close</button>
     </div>
   </div>
@@ -1016,6 +1013,7 @@
 
     const sidebarDot = document.getElementById('sidebarDot');
     const sidebarPeerText = document.getElementById('sidebarPeerText');
+    const checkUpdateBtn = document.getElementById('checkUpdateBtn');
     const streamSelect = document.getElementById('streamSelect');
     const openFolderBtn = document.getElementById('openFolderBtn');
     const topUploadBtn = document.getElementById('topUploadBtn');
@@ -1030,27 +1028,6 @@
     const mobileThemeBtn = document.getElementById('mobileThemeBtn');
     const themeIconSun = document.getElementById('themeIconSun');
     const themeIconMoon = document.getElementById('themeIconMoon');
-
-    // Dark / Light theme persistence
-    function applyTheme(theme) {
-      const isDark = theme === 'dark';
-      document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
-      themeIconSun.classList.toggle('hidden', !isDark);
-      themeIconMoon.classList.toggle('hidden', isDark);
-      localStorage.setItem('wifidrop_theme', isDark ? 'dark' : 'light');
-    }
-    const savedTheme = localStorage.getItem('wifidrop_theme')
-      || (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-    applyTheme(savedTheme);
-    const toggleTheme = () => applyTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
-    themeToggleBtn.addEventListener('click', toggleTheme);
-    mobileThemeBtn.addEventListener('click', toggleTheme);
-
-    installUpdateBtn.addEventListener('click', async () => {
-      installUpdateBtn.disabled = true;
-      installUpdateBtn.textContent = 'Restarting...';
-      try { await fetch('/api/update/install', { method: 'POST' }); } catch (_) {}
-    });
 
     const dropzone = document.getElementById('dropzone');
     const dropzoneTitle = document.getElementById('dropzoneTitle');
@@ -1084,7 +1061,24 @@
     let eventSource = null;
     let toastTimer = null;
 
-    // IDM-style Dynamic Multi-Stream Segmentation
+    // Theme
+    function applyTheme(theme) {
+      const isDark = theme === 'dark';
+      document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+      themeIconSun.classList.toggle('hidden', !isDark);
+      themeIconMoon.classList.toggle('hidden', isDark);
+      const meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.setAttribute('content', isDark ? '#000000' : '#ffffff');
+      localStorage.setItem('wifidrop_theme', isDark ? 'dark' : 'light');
+    }
+    const savedTheme = localStorage.getItem('wifidrop_theme')
+      || (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    applyTheme(savedTheme);
+    const toggleTheme = () => applyTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+    themeToggleBtn.addEventListener('click', toggleTheme);
+    mobileThemeBtn.addEventListener('click', toggleTheme);
+
+    // Streams
     const CHUNK_THRESHOLD = 4 * 1024 * 1024;
     const CHUNK_SIZE = 4 * 1024 * 1024;
     let PARALLEL_STREAMS = parseInt(localStorage.getItem('wifidrop_streams') || '6', 10) || 6;
@@ -1096,7 +1090,6 @@
     });
     const MAX_CONCURRENT_SMALL_UPLOADS = 6;
     const MOBILE_BLOB_LIMIT = 250 * 1024 * 1024;
-
     const pendingSmallUploads = [];
     let activeSmallUploads = 0;
 
@@ -1104,9 +1097,7 @@
       if (navigator.userAgentData && typeof navigator.userAgentData.mobile === 'boolean') {
         return navigator.userAgentData.mobile ? 'phone' : 'laptop';
       }
-      if (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)) {
-        return 'phone';
-      }
+      if (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)) return 'phone';
       return serverDevice || 'laptop';
     }
 
@@ -1179,18 +1170,13 @@
           document.execCommand('copy');
           ta.remove();
         }
-        showToast('Copied to clipboard');
+        showToast('Copied URL');
       } catch (_) {
         showToast('Could not copy');
       }
     }
 
-    // Tab switching (syncs both sidebar nav & mobile tabs)
-    const TAB_TITLES = {
-      files: 'My Files',
-      notes: 'Text & Links',
-      devices: 'Wi-Fi Devices',
-    };
+    const TAB_TITLES = { files: 'My Files', notes: 'Text & Links', devices: 'Wi-Fi Devices' };
 
     function switchTab(tab) {
       document.querySelectorAll('[data-tab]').forEach((el) => {
@@ -1214,10 +1200,7 @@
     qrBox.addEventListener('click', openQrModal);
     enlargeQrBtn.addEventListener('click', openQrModal);
     closeQrModalBtn.addEventListener('click', closeQrModal);
-    qrModal.addEventListener('click', (e) => {
-      if (e.target === qrModal) closeQrModal();
-    });
-
+    qrModal.addEventListener('click', (e) => { if (e.target === qrModal) closeQrModal(); });
     copyLanBtn.addEventListener('click', () => copyText(lanUrlText.textContent));
 
     openFolderBtn.addEventListener('click', async () => {
@@ -1233,19 +1216,43 @@
       } catch (_) {}
     });
 
+    checkUpdateBtn.addEventListener('click', async () => {
+      const prev = checkUpdateBtn.textContent;
+      checkUpdateBtn.textContent = 'Checking...';
+      try {
+        const r = await fetch('/api/update/check', { method: 'POST' });
+        const d = await r.json();
+        if (d.status === 'dev') showToast('Updates work in the installed desktop app');
+        else if (d.status === 'up-to-date') showToast(`Up to date (v${d.version})`);
+        else if (d.status === 'available') showToast(`Update v${d.version} downloading...`);
+        else if (d.status === 'error') showToast('Could not reach GitHub');
+      } catch (_) {
+        showToast('Update check failed');
+      } finally {
+        checkUpdateBtn.textContent = prev;
+      }
+    });
+
+    installUpdateBtn.addEventListener('click', async () => {
+      installUpdateBtn.disabled = true;
+      installUpdateBtn.textContent = 'Restarting...';
+      try { await fetch('/api/update/install', { method: 'POST' }); } catch (_) {}
+    });
+
     function updatePresence(presence) {
       if (!presence) return;
       if (presence.phones > 0) {
         sidebarDot.classList.add('online');
-        sidebarPeerText.textContent = presence.phones === 1 ? 'Phone connected' : `${presence.phones} phones connected`;
+        sidebarPeerText.textContent = presence.phones === 1 ? 'Phone connected' : `${presence.phones} phones`;
       } else {
         sidebarDot.classList.remove('online');
-        sidebarPeerText.textContent = 'Waiting for phone';
+        sidebarPeerText.textContent = 'Waiting';
       }
     }
 
     function applyDeviceUI(info) {
       deviceType = detectClientDevice(info.device);
+      if (info.appVersion) checkUpdateBtn.textContent = `v${info.appVersion}`;
       if (deviceType === 'phone') {
         document.body.classList.add('is-phone');
         dropzoneTitle.textContent = 'Tap to send files to your laptop';
@@ -1262,6 +1269,7 @@
 
         if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') {
           openFolderBtn.classList.remove('hidden');
+          checkUpdateBtn.classList.remove('hidden');
           if (!/Electron/i.test(navigator.userAgent)) {
             stopServerBtn.classList.remove('hidden');
           }
@@ -1370,7 +1378,7 @@
             installUpdateBtn.classList.add('hidden');
             updateBanner.classList.remove('hidden');
           } else if (u.status === 'downloaded') {
-            updateBannerText.textContent = `Update v${u.version || ''} is ready to install`;
+            updateBannerText.textContent = `Update v${u.version || ''} is ready`;
             installUpdateBtn.classList.remove('hidden');
             updateBanner.classList.remove('hidden');
           }
@@ -1434,21 +1442,19 @@
     filesList.addEventListener('click', async (e) => {
       const openBtn = e.target.closest('[data-open-file]');
       if (openBtn) {
-        const name = openBtn.getAttribute('data-open-file');
         await fetch('/api/files/open', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ name }),
+          body: JSON.stringify({ name: openBtn.getAttribute('data-open-file') }),
         });
         return;
       }
       const revealBtn = e.target.closest('[data-reveal-file]');
       if (revealBtn) {
-        const name = revealBtn.getAttribute('data-reveal-file');
         await fetch('/api/files/reveal', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ name }),
+          body: JSON.stringify({ name: revealBtn.getAttribute('data-reveal-file') }),
         });
         return;
       }
@@ -1499,7 +1505,7 @@
       const supportsDiskStream = typeof window.showSaveFilePicker === 'function';
 
       if (!supportsDiskStream && size > MOBILE_BLOB_LIMIT) {
-        showToast('Large file on phone — direct stream download');
+        showToast('Large file on phone: direct stream download');
         triggerNativeDownload(url, name);
         return;
       }
@@ -1596,15 +1602,8 @@
       }
     }
 
-    // File Pickers & Drag-Drop
-    topUploadBtn.addEventListener('click', () => {
-      switchTab('files');
-      fileInput.click();
-    });
-    chooseFilesBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      fileInput.click();
-    });
+    topUploadBtn.addEventListener('click', () => { switchTab('files'); fileInput.click(); });
+    chooseFilesBtn.addEventListener('click', (e) => { e.stopPropagation(); fileInput.click(); });
     dropzone.addEventListener('click', () => fileInput.click());
     dropzone.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileInput.click(); }
@@ -1787,7 +1786,7 @@
     // Notes
     function renderNotes() {
       if (allNotes.length === 0) {
-        notesList.innerHTML = '<div class="empty-state">No text snippets yet. Send a link or note above.</div>';
+        notesList.innerHTML = '<div class="empty-state">No text snippets yet.</div>';
         return;
       }
       notesList.innerHTML = allNotes
@@ -1841,7 +1840,7 @@
       }
     });
 
-    // Wi-Fi Devices (only devices running File Drop or with the link open)
+    // Wi-Fi Devices
     function renderDevices(snap) {
       if (!snap) return;
       devicesSnapshot = snap;
@@ -1855,13 +1854,13 @@
       if (scan.scanning) {
         scanWifiBtn.disabled = true;
         scanWifiBtn.textContent = 'Scanning...';
-        scanSubtitle.textContent = 'Scanning Wi-Fi for File Drop apps & open links...';
+        scanSubtitle.textContent = 'Scanning Wi-Fi for File Drop apps and open links';
       } else {
         scanWifiBtn.disabled = false;
         scanWifiBtn.textContent = 'Scan Wi-Fi';
         scanSubtitle.textContent = scan.scannedAt
           ? `Last scanned ${formatTime(scan.scannedAt)} · ${total} active ${total === 1 ? 'device' : 'devices'}`
-          : 'Auto-searching Wi-Fi for File Drop apps & open links...';
+          : 'Searching Wi-Fi for File Drop apps and open links';
       }
 
       const activeRows = [];
@@ -1888,7 +1887,7 @@
         activeRows.push(`
           <div class="item-row">
             <div class="item-left">
-              <div class="ext-badge" style="background:var(--success-soft);color:var(--success);">${badgeText}</div>
+              <div class="ext-badge">${badgeText}</div>
               <div class="item-info">
                 <div class="item-name">${escapeHtml(c.label)}</div>
                 <div class="item-meta">${escapeHtml(c.ip)} &middot; Link open in browser</div>
@@ -1904,8 +1903,8 @@
       activeDevicesList.innerHTML = activeRows.length === 0
         ? `<div class="empty-state">${
             deviceType === 'laptop'
-              ? 'No other devices have File Drop open yet. Scan the QR code on your phone or open File Drop on another PC on this Wi-Fi.'
-              : 'Connected to your laptop! Any other PCs or phones with File Drop open on this Wi-Fi will appear here.'
+              ? 'No other devices have File Drop open yet. Scan the QR code on the left with your phone.'
+              : 'Connected to your laptop. Any other devices with File Drop open will appear here.'
           }</div>`
         : activeRows.join('');
     }

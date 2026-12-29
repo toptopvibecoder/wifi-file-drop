@@ -535,8 +535,11 @@ const server = http.createServer(async (req, res) => {
     // Connection & device info
     if (req.method === 'GET' && pathname === '/api/info') {
       const lanUrls = getLanAddresses().map((a) => `http://${a.address}:${config.port}`);
+      let appVersion = '1.0.1';
+      try { appVersion = require('./package.json').version || appVersion; } catch (_) {}
       sendJson(res, 200, {
         device: detectDevice(req),
+        appVersion,
         lanUrls,
         port: config.port,
         sharedDir: SHARED_DIR,
@@ -1005,6 +1008,23 @@ const server = http.createServer(async (req, res) => {
         }
       }
       sendJson(res, 200, { ok: true });
+      return;
+    }
+
+    // Trigger Electron manual update check (localhost only)
+    if (req.method === 'POST' && pathname === '/api/update/check') {
+      const ip = req.socket.remoteAddress || '';
+      const isLocal = ip === '127.0.0.1' || ip === '::1' || ip === '::ffff:127.0.0.1';
+      if (!isLocal) {
+        sendJson(res, 403, { error: 'Local only.' });
+        return;
+      }
+      if (typeof server.onCheckUpdate === 'function') {
+        const result = await server.onCheckUpdate();
+        sendJson(res, 200, result);
+      } else {
+        sendJson(res, 200, { status: 'dev' });
+      }
       return;
     }
 
