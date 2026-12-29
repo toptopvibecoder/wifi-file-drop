@@ -40,13 +40,17 @@ const SHARED_DIR = path.isAbsolute(config.sharedDir)
 
 fs.mkdirSync(SHARED_DIR, { recursive: true });
 
-// Persistent per-device file metadata (stored as hidden dotfile in SHARED_DIR)
-// Maps filename -> { ownerDeviceId: 'pc' | '<phoneId>', deviceLabel: string, createdAt: number }
+// Persistent per-device file metadata + shared settings (stored as hidden dotfile in SHARED_DIR)
 const META_PATH = path.join(SHARED_DIR, '.wifidrop-meta.json');
 let fileMeta = {};
+let sharedStreams = 6;
 try {
   if (fs.existsSync(META_PATH)) {
-    fileMeta = JSON.parse(fs.readFileSync(META_PATH, 'utf8')) || {};
+    const parsed = JSON.parse(fs.readFileSync(META_PATH, 'utf8')) || {};
+    if (parsed.__settings && typeof parsed.__settings.streams === 'number') {
+      sharedStreams = Math.min(8, Math.max(1, parsed.__settings.streams));
+    }
+    fileMeta = parsed;
   }
 } catch (_) {
   fileMeta = {};
@@ -54,6 +58,7 @@ try {
 
 function saveFileMeta() {
   try {
+    fileMeta.__settings = { streams: sharedStreams };
     fs.writeFileSync(META_PATH, JSON.stringify(fileMeta, null, 2), 'utf8');
   } catch (_) {}
 }
@@ -541,12 +546,12 @@ const server = http.createServer(async (req, res) => {
   const pathname = url.pathname;
 
   try {
-    // Serve frontend instantly from memory
+    // Serve frontend instantly from memory (no-store prevents stale iOS Home Screen PWA cache)
     if (req.method === 'GET' && (pathname === '/' || pathname === '/index.html')) {
       res.writeHead(200, {
         'Content-Type': 'text/html; charset=utf-8',
         'Content-Length': cachedHtml.length,
-        'Cache-Control': 'no-cache',
+        'Cache-Control': 'no-store, no-cache, must-revalidate',
       });
       res.end(cachedHtml);
       return;
@@ -604,6 +609,7 @@ const server = http.createServer(async (req, res) => {
       sendJson(res, 200, {
         device: detectDevice(req),
         appVersion,
+        streams: sharedStreams,
         lanUrls,
         port: config.port,
         sharedDir: SHARED_DIR,
@@ -611,6 +617,19 @@ const server = http.createServer(async (req, res) => {
         presence: getConnectedCounts(),
         devices: getDevicesSnapshot(),
       });
+      return;
+    }
+
+    // Sync shared settings (uniform stream count across laptop & phone)
+    if (req.method === 'POST' && pathname === '/api/settings') {
+      const body = await readJsonBody(req);
+      const val = parseInt(body.streams, 10);
+      if (!Number.isNaN(val) && val >= 1 && val <= 8) {
+        sharedStreams = val;
+        saveFileMeta();
+        broadcast('settings_updated', { streams: sharedStreams });
+      }
+      sendJson(res, 200, { ok: true, streams: sharedStreams });
       return;
     }
 
@@ -635,6 +654,7 @@ const server = http.createServer(async (req, res) => {
         sendJson(res, 200, {
           changed: false,
           version: syncVersion,
+          streams: sharedStreams,
           presence: getConnectedCounts(),
           transfers: getTransferList(),
         });
@@ -643,6 +663,7 @@ const server = http.createServer(async (req, res) => {
       sendJson(res, 200, {
         changed: true,
         version: syncVersion,
+        streams: sharedStreams,
         files: listSharedFiles(scope),
         notes: listScopedNotes(scope),
         presence: getConnectedCounts(),
