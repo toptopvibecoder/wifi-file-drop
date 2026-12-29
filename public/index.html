@@ -1330,7 +1330,7 @@
         if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') {
           openFolderBtn.classList.remove('hidden');
           checkUpdateBtn.classList.remove('hidden');
-          if (!/Electron/i.test(navigator.userAgent)) {
+          if (!/Electron/i.test(navigator.userAgent) && !location.search.includes('desktop=1')) {
             stopServerBtn.classList.remove('hidden');
           }
         }

@@ -1,0 +1,32 @@
+[package]
+name = "wifi-file-drop"
+version = "2.0.0"
+description = "Fast local Wi-Fi file transfer app for Windows with QR code phone web client"
+edition = "2021"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["tray-icon"] }
+tokio = { version = "1", features = ["full"] }
+axum = { version = "0.7" }
+futures-util = "0.3"
+tokio-stream = { version = "0.1", features = ["sync"] }
+tokio-util = { version = "0.7", features = ["io"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+qrcode = "0.14"
+local-ip-address = "0.6"
+hostname = "0.4"
+uuid = { version = "1", features = ["v4"] }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json", "stream"] }
+percent-encoding = "2"
+open = "5"
+
+[profile.release]
+panic = "abort"
+codegen-units = 1
+lto = true
+opt-level = "s"
+strip = true
