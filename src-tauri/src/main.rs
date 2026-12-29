@@ -6,7 +6,7 @@ use std::path::PathBuf;
 use tauri::{
     menu::{Menu, MenuItem},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
-    Manager,
+    Manager, WebviewUrl, WebviewWindowBuilder,
 };
 
 fn main() {
@@ -29,13 +29,20 @@ fn main() {
                 app_handle.exit(0);
             }));
 
-            // Navigate main window to our local high-speed Rust HTTP server and show it
-            if let Some(win) = app.get_webview_window("main") {
-                if let Ok(url) = format!("http://127.0.0.1:{}/?desktop=1", port).parse() {
-                    let _ = win.navigate(url);
-                }
-                let _ = win.show();
+            // Create main window directly at our local Rust HTTP server (eliminates double-load flicker)
+            let url: tauri::Url = format!("http://127.0.0.1:{}/?desktop=1", port)
+                .parse()
+                .expect("Invalid localhost URL");
+            let mut win_builder =
+                WebviewWindowBuilder::new(app, "main", WebviewUrl::External(url))
+                    .title("Wi-Fi File Drop")
+                    .inner_size(1040.0, 740.0)
+                    .min_inner_size(740.0, 540.0)
+                    .center();
+            if let Some(icon) = app.default_window_icon() {
+                win_builder = win_builder.icon(icon.clone())?;
             }
+            let _ = win_builder.build()?;
 
             // System Tray
             let open_item = MenuItem::with_id(app, "open", "Open Wi-Fi File Drop", true, None::<&str>)?;

@@ -123,6 +123,7 @@ pub struct AppState {
     pub meta_path: PathBuf,
     pub sync_version: AtomicU64,
     pub shared_streams: Mutex<u8>,
+    pub ip_aliases: Mutex<HashMap<String, String>>,
     pub file_meta: Mutex<HashMap<String, FileMetaEntry>>,
     pub notes: Mutex<Vec<NoteItem>>,
     pub sse_tx: broadcast::Sender<SseMsg>,
@@ -135,6 +136,30 @@ pub struct AppState {
     pub downloaded_update_path: Mutex<Option<PathBuf>>,
     pub downloaded_update_version: Mutex<Option<String>>,
     pub on_shutdown: Mutex<Option<Box<dyn Fn() + Send + Sync>>>,
+}
+
+const ADJECTIVES: &[&str] = &[
+    "Cobalt", "Silver", "Arctic", "Velvet", "Crimson", "Solar", "Obsidian", "Amber",
+    "Lunar", "Sonic", "Onyx", "Prism", "Titan", "Nova", "Frost", "Apex",
+    "Cipher", "Storm", "Ivory", "Nitro", "Azure", "Phantom", "Vortex", "Kestrel",
+];
+
+const NOUNS: &[&str] = &[
+    "Falcon", "Fox", "Lynx", "Wolf", "Hawk", "Panther", "Raven", "Tiger",
+    "Otter", "Viper", "Crane", "Orca", "Stag", "Cobra", "Jaguar", "Puma",
+    "Owl", "Mantis", "Heron", "Bison", "Draco", "Condor", "Shark", "Pegasus",
+];
+
+fn deterministic_pseudonym(key: &str) -> String {
+    // FNV-1a 64-bit hash -> deterministic cool pseudonym permanently bound to IP
+    let mut h: u64 = 0xcbf29ce484222325;
+    for b in key.as_bytes() {
+        h ^= *b as u64;
+        h = h.wrapping_mul(0x100000001b3);
+    }
+    let adj = ADJECTIVES[(h as usize) % ADJECTIVES.len()];
+    let noun = NOUNS[((h >> 16) as usize) % NOUNS.len()];
+    format!("{} {}", adj, noun)
 }
 
 fn now_ms() -> u64 {
@@ -320,6 +345,7 @@ struct RequesterScope {
 }
 
 fn get_scope(
+    state: &AppState,
     ip: IpAddr,
     headers: &HeaderMap,
     query_device_id: Option<&str>,
@@ -333,15 +359,12 @@ fn get_scope(
         .or_else(|| query_device_id.map(|s| s.to_string()))
         .filter(|s| !s.is_empty())
         .unwrap_or_else(|| if is_host { "pc".into() } else { "unknown".into() });
-    let ua = headers
-        .get(header::USER_AGENT)
-        .and_then(|v| v.to_str().ok())
-        .unwrap_or("");
-    let device_label = if is_host {
-        "Laptop".into()
+    let alias_ip = if is_host {
+        state.host_lan_ip()
     } else {
-        parse_client_label(ua)
+        clean_ip(ip)
     };
+    let device_label = state.alias_for_ip(&alias_ip);
     RequesterScope {
         is_host,
         device_id,
@@ -354,6 +377,7 @@ impl AppState {
         let _ = fs::create_dir_all(&shared_dir);
         let meta_path = shared_dir.join(".wifidrop-meta.json");
         let mut file_meta: HashMap<String, FileMetaEntry> = HashMap::new();
+        let mut ip_aliases: HashMap<String, String> = HashMap::new();
         let mut shared_streams: u8 = 6;
 
         if let Ok(raw) = fs::read_to_string(&meta_path) {
@@ -366,8 +390,15 @@ impl AppState {
                     {
                         shared_streams = (s as u8).clamp(1, 8);
                     }
+                    if let Some(aliases) = obj.get("__aliases").and_then(|x| x.as_object()) {
+                        for (k, v) in aliases {
+                            if let Some(name) = v.as_str() {
+                                ip_aliases.insert(k.clone(), name.to_string());
+                            }
+                        }
+                    }
                     for (k, v) in obj {
-                        if k == "__settings" {
+                        if k == "__settings" || k == "__aliases" {
                             continue;
                         }
                         if let Ok(entry) = serde_json::from_value::<FileMetaEntry>(v.clone()) {
@@ -386,6 +417,7 @@ impl AppState {
             meta_path,
             sync_version: AtomicU64::new(1),
             shared_streams: Mutex::new(shared_streams),
+            ip_aliases: Mutex::new(ip_aliases),
             file_meta: Mutex::new(file_meta),
             notes: Mutex::new(Vec::new()),
             sse_tx,
@@ -419,11 +451,57 @@ impl AppState {
         self.broadcast(event, data);
     }
 
+    pub fn host_lan_ip(&self) -> String {
+        get_lan_ips()
+            .first()
+            .map(|ip| ip.to_string())
+            .unwrap_or_else(|| "127.0.0.1".into())
+    }
+
+    pub fn alias_for_ip(&self, ip: &str) -> String {
+        let mut aliases = self.ip_aliases.lock().unwrap();
+        if let Some(existing) = aliases.get(ip) {
+            return existing.clone();
+        }
+        let generated = deterministic_pseudonym(ip);
+        aliases.insert(ip.to_string(), generated.clone());
+        drop(aliases);
+        self.save_meta();
+        generated
+    }
+
+    pub fn set_alias_for_ip(&self, ip: &str, name: &str) -> String {
+        let cleaned: String = name.trim().chars().take(36).collect();
+        let final_name = if cleaned.is_empty() {
+            deterministic_pseudonym(ip)
+        } else {
+            cleaned
+        };
+        {
+            let mut aliases = self.ip_aliases.lock().unwrap();
+            aliases.insert(ip.to_string(), final_name.clone());
+        }
+        // Also update active SSE clients matching this IP
+        {
+            let mut clients = self.sse_clients.lock().unwrap();
+            for c in clients.values_mut() {
+                if c.ip == ip {
+                    c.label = final_name.clone();
+                }
+            }
+        }
+        self.save_meta();
+        self.broadcast("devices_updated", self.devices_snapshot_json());
+        final_name
+    }
+
     pub fn save_meta(&self) {
         let streams = *self.shared_streams.lock().unwrap();
+        let aliases = self.ip_aliases.lock().unwrap().clone();
         let meta = self.file_meta.lock().unwrap();
         let mut root = serde_json::Map::new();
         root.insert("__settings".into(), json!({ "streams": streams }));
+        root.insert("__aliases".into(), json!(aliases));
         for (k, v) in meta.iter() {
             if let Ok(val) = serde_json::to_value(v) {
                 root.insert(k.clone(), val);
@@ -509,7 +587,13 @@ impl AppState {
     }
 
     pub fn devices_snapshot_json(&self) -> Value {
-        let lan_urls: Vec<String> = get_lan_ips()
+        let lan_ips = get_lan_ips();
+        let host_ip = lan_ips
+            .first()
+            .map(|ip| ip.to_string())
+            .unwrap_or_else(|| "127.0.0.1".into());
+        let host_alias = self.alias_for_ip(&host_ip);
+        let lan_urls: Vec<String> = lan_ips
             .into_iter()
             .map(|ip| format!("http://{}:{}", ip, self.port))
             .collect();
@@ -519,13 +603,18 @@ impl AppState {
             let mut seen = HashSet::new();
             let mut out = Vec::new();
             for c in clients.values() {
-                let key = format!("{}|{}|{}", c.ip, c.device, c.label);
-                if seen.insert(key) {
+                let is_local = c.ip == "127.0.0.1" || c.ip == "::1";
+                if is_local {
+                    continue;
+                }
+                if seen.insert(c.ip.clone()) {
+                    let alias = self.alias_for_ip(&c.ip);
                     out.push(json!({
                         "ip": c.ip,
                         "device": c.device,
-                        "label": c.label,
-                        "isLocal": c.ip == "127.0.0.1" || c.ip == "::1",
+                        "label": alias,
+                        "deviceKind": c.label,
+                        "isLocal": false,
                     }));
                 }
             }
@@ -538,9 +627,10 @@ impl AppState {
             map.retain(|_, p| now.saturating_sub(p.last_seen) <= 25_000);
             map.values()
                 .map(|p| {
+                    let alias = self.ip_aliases.lock().unwrap().get(&p.ip).cloned().unwrap_or_else(|| p.name.clone());
                     json!({
                         "id": p.id,
-                        "name": p.name,
+                        "name": alias,
                         "ip": p.ip,
                         "port": p.port,
                         "url": format!("http://{}:{}", p.ip, p.port),
@@ -557,7 +647,9 @@ impl AppState {
 
         json!({
             "self": {
-                "name": host_name(),
+                "name": host_alias,
+                "hostname": host_name(),
+                "ip": host_ip,
                 "port": self.port,
                 "lanUrls": lan_urls,
             },
@@ -709,8 +801,17 @@ async fn api_info(
         .map(|ip| format!("http://{}:{}", ip, state.port))
         .collect();
     let streams = *state.shared_streams.lock().unwrap();
+    let is_local = is_local_ip(addr.ip());
+    let viewer_ip = if is_local {
+        state.host_lan_ip()
+    } else {
+        clean_ip(addr.ip())
+    };
+    let my_alias = state.alias_for_ip(&viewer_ip);
     Json(json!({
         "device": detect_device(addr.ip(), &headers),
+        "viewerIp": viewer_ip,
+        "myName": my_alias,
         "appVersion": APP_VERSION,
         "streams": streams,
         "lanUrls": lan_urls,
@@ -720,6 +821,20 @@ async fn api_info(
         "presence": state.presence_json(),
         "devices": state.devices_snapshot_json(),
     }))
+}
+
+#[derive(Deserialize)]
+struct RenameDeviceBody {
+    ip: String,
+    name: String,
+}
+
+async fn api_rename_device(
+    State(state): State<Arc<AppState>>,
+    Json(body): Json<RenameDeviceBody>,
+) -> Json<Value> {
+    let new_name = state.set_alias_for_ip(&body.ip, &body.name);
+    Json(json!({ "ok": true, "ip": body.ip, "name": new_name, "devices": state.devices_snapshot_json() }))
 }
 
 #[derive(Deserialize)]
@@ -754,7 +869,7 @@ async fn api_sync(
     headers: HeaderMap,
     Query(q): Query<SyncQuery>,
 ) -> Json<Value> {
-    let scope = get_scope(addr.ip(), &headers, q.device_id.as_deref());
+    let scope = get_scope(&state, addr.ip(), &headers, q.device_id.as_deref());
     let cur_v = state.sync_version.load(Ordering::SeqCst);
     let streams = *state.shared_streams.lock().unwrap();
     if q.v.unwrap_or(0) == cur_v {
@@ -874,7 +989,7 @@ async fn api_list_files(
     headers: HeaderMap,
     Query(q): Query<DeviceIdQuery>,
 ) -> Json<Value> {
-    let scope = get_scope(addr.ip(), &headers, q.device_id.as_deref());
+    let scope = get_scope(&state, addr.ip(), &headers, q.device_id.as_deref());
     Json(json!({
         "files": state.list_files_scoped(&scope),
         "version": state.sync_version.load(Ordering::SeqCst),
@@ -898,7 +1013,7 @@ async fn api_upload_single(
         }
     };
     let decoded = percent_decode_str(raw_hdr).decode_utf8_lossy().to_string();
-    let scope = get_scope(addr.ip(), &headers, None);
+    let scope = get_scope(&state, addr.ip(), &headers, None);
     let (name, final_path) = get_unique_path(&state.shared_dir, &decoded);
 
     let transfer_id = Uuid::new_v4().to_string()[..12].to_string();
@@ -1041,7 +1156,7 @@ async fn api_upload_init(
     headers: HeaderMap,
     Json(body): Json<InitUploadBody>,
 ) -> Response {
-    let scope = get_scope(addr.ip(), &headers, None);
+    let scope = get_scope(&state, addr.ip(), &headers, None);
     let (name, final_path) =
         get_unique_path(&state.shared_dir, body.name.as_deref().unwrap_or("file"));
     let upload_id = Uuid::new_v4().to_string()[..16].to_string();
@@ -1295,7 +1410,7 @@ async fn api_download(
         .and_then(|s| s.to_str())
         .unwrap_or("file")
         .to_string();
-    let scope = get_scope(addr.ip(), &headers, q.device_id.as_deref());
+    let scope = get_scope(&state, addr.ip(), &headers, q.device_id.as_deref());
     {
         let meta = state.file_meta.lock().unwrap();
         if let Some(m) = meta.get(&file_name) {
@@ -1415,7 +1530,7 @@ async fn api_delete_file(
         .and_then(|s| s.to_str())
         .unwrap_or("")
         .to_string();
-    let scope = get_scope(addr.ip(), &headers, None);
+    let scope = get_scope(&state, addr.ip(), &headers, None);
     {
         let meta = state.file_meta.lock().unwrap();
         if let Some(m) = meta.get(&file_name) {
@@ -1503,7 +1618,7 @@ async fn api_list_notes(
     headers: HeaderMap,
     Query(q): Query<DeviceIdQuery>,
 ) -> Json<Value> {
-    let scope = get_scope(addr.ip(), &headers, q.device_id.as_deref());
+    let scope = get_scope(&state, addr.ip(), &headers, q.device_id.as_deref());
     Json(json!({
         "notes": state.list_notes_scoped(&scope),
         "version": state.sync_version.load(Ordering::SeqCst),
@@ -1529,7 +1644,7 @@ async fn api_add_note(
         )
             .into_response();
     }
-    let scope = get_scope(addr.ip(), &headers, None);
+    let scope = get_scope(&state, addr.ip(), &headers, None);
     let note = NoteItem {
         id: Uuid::new_v4().to_string()[..12].to_string(),
         text: text.chars().take(10_000).collect(),
@@ -1844,10 +1959,11 @@ fn spawn_udp_discovery(state: Arc<AppState>) {
             let mut interval = tokio::time::interval(Duration::from_secs(5));
             loop {
                 interval.tick().await;
+                let host_alias = st_tx.alias_for_ip(&st_tx.host_lan_ip());
                 let hello = json!({
                     "type": "wifidrop-hello",
                     "id": st_tx.instance_id,
-                    "name": host_name(),
+                    "name": host_alias,
                     "port": st_tx.port,
                 })
                 .to_string();
@@ -1878,10 +1994,11 @@ fn spawn_udp_discovery(state: Arc<AppState>) {
             }
             match val.get("type").and_then(|v| v.as_str()) {
                 Some("wifidrop-probe") => {
+                    let host_alias = state.alias_for_ip(&state.host_lan_ip());
                     let reply = json!({
                         "type": "wifidrop-hello",
                         "id": state.instance_id,
-                        "name": host_name(),
+                        "name": host_alias,
                         "port": state.port,
                     })
                     .to_string();
@@ -1970,6 +2087,7 @@ pub async fn start_http_server(shared_dir: PathBuf) -> Result<(u16, Arc<AppState
         .route("/api/notes/:id", delete(api_delete_note))
         .route("/api/devices", get(api_devices))
         .route("/api/devices/scan", post(api_devices_scan))
+        .route("/api/devices/rename", post(api_rename_device))
         .route("/api/update/check", post(api_update_check))
         .route("/api/update/install", post(api_update_install))
         .route("/api/shutdown", post(api_shutdown))

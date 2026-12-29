@@ -11,6 +11,15 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="File Drop" />
   <meta name="theme-color" content="#ffffff" />
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('wifidrop_theme') ||
+          (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light');
+      } catch (_) {}
+    })();
+  </script>
   <style>
     :root {
       --bg: #ffffff;
@@ -69,7 +78,6 @@
       color: var(--text);
       line-height: 1.45;
       -webkit-font-smoothing: antialiased;
-      transition: background-color 180ms ease, color 180ms ease;
     }
 
     .hidden { display: none !important; }
@@ -1084,6 +1092,10 @@
     const toastEl = document.getElementById('toast');
 
     let deviceType = 'laptop';
+    let viewerIp = '';
+    let myAlias = '';
+    let lastFilesRenderKey = '';
+    let lastDevicesRenderKey = '';
     const clientId = Math.random().toString(36).slice(2) + Date.now().toString(36);
     let persistentDeviceId = localStorage.getItem('wifidrop_device_id');
     if (!persistentDeviceId) {
@@ -1312,6 +1324,8 @@
 
     function applyDeviceUI(info) {
       deviceType = detectClientDevice(info.device);
+      if (info.viewerIp) viewerIp = info.viewerIp;
+      if (info.myName) myAlias = info.myName;
       if (info.appVersion) checkUpdateBtn.title = `Current version v${info.appVersion} — click to check for updates`;
       if (deviceType === 'phone') {
         document.body.classList.add('is-phone');
@@ -1551,6 +1565,10 @@
         if (q && !f.name.toLowerCase().includes(q)) return false;
         return true;
       });
+
+      const renderKey = `${activeDeviceFilter}|${q}|${filtered.map((f) => `${f.name}:${f.size}:${f.modifiedAt}:${f.deviceLabel || ''}`).join(',')}`;
+      if (renderKey === lastFilesRenderKey) return;
+      lastFilesRenderKey = renderKey;
 
       if (allFiles.length === 0) {
         filesCard.classList.add('hidden');
@@ -2109,30 +2127,66 @@
       }
     });
 
-    // Wi-Fi Devices
+    // Wi-Fi Devices (never shows this device itself: Phone sees PC, PC sees Phones + other PCs)
     function renderDevices(snap) {
       if (!snap) return;
       devicesSnapshot = snap;
-      const connected = (snap.connected || []).filter((c) => !c.isLocal);
-      const peers = snap.peers || [];
+      const isHostPc = deviceType === 'laptop' && (location.hostname === 'localhost' || location.hostname === '127.0.0.1');
+      const selfHost = snap.self || null;
+
+      // Filter out the viewing device itself by IP
+      const connected = (snap.connected || []).filter((c) => {
+        if (c.isLocal) return false;
+        if (viewerIp && c.ip === viewerIp) return false;
+        return true;
+      });
+      const peers = (snap.peers || []).filter((p) => !viewerIp || p.ip !== viewerIp);
       const scan = snap.scan || { scanning: false, scannedAt: 0 };
 
-      const total = connected.length + peers.length;
+      // On Phone, include the Host PC itself as the primary discovered device
+      const showHostPcOnPhone = !isHostPc && selfHost && selfHost.ip && selfHost.ip !== viewerIp;
+      const total = connected.length + peers.length + (showHostPcOnPhone ? 1 : 0);
       devicesCount.textContent = total;
 
       if (scan.scanning) {
         scanWifiBtn.disabled = true;
         scanWifiBtn.textContent = 'Scanning...';
-        scanSubtitle.textContent = 'Scanning Wi-Fi for File Drop apps and open links';
+        scanSubtitle.textContent = 'Scanning Wi-Fi for File Drop devices';
       } else {
         scanWifiBtn.disabled = false;
         scanWifiBtn.textContent = 'Scan Wi-Fi';
-        scanSubtitle.textContent = scan.scannedAt
-          ? `Last scanned ${formatTime(scan.scannedAt)} · ${total} active ${total === 1 ? 'device' : 'devices'}`
-          : 'Searching Wi-Fi for File Drop apps and open links';
+        const myTag = myAlias ? `You are "${myAlias}"` : '';
+        scanSubtitle.textContent = myTag
+          ? `${myTag} · ${total} nearby ${total === 1 ? 'device' : 'devices'}`
+          : `${total} nearby ${total === 1 ? 'device' : 'devices'}`;
       }
 
+      const renderKey = JSON.stringify({ showHostPcOnPhone, selfHost, connected, peers, myAlias });
+      if (renderKey === lastDevicesRenderKey) return;
+      lastDevicesRenderKey = renderKey;
+
       const activeRows = [];
+
+      // If viewing from Phone, show the connected Host PC first
+      if (showHostPcOnPhone) {
+        activeRows.push(`
+          <div class="item-row">
+            <div class="item-left">
+              <div class="ext-badge">PC</div>
+              <div class="item-info">
+                <div class="item-name">${escapeHtml(selfHost.name || 'Laptop')}</div>
+                <div class="item-meta">${escapeHtml(selfHost.ip)}:${selfHost.port} &middot; Host PC</div>
+              </div>
+            </div>
+            <div class="item-actions">
+              <span class="device-badge online">Connected</span>
+              <button class="btn btn-outline btn-sm" data-rename-ip="${escapeHtml(selfHost.ip)}" data-rename-cur="${escapeHtml(selfHost.name || '')}">Rename</button>
+            </div>
+          </div>
+        `);
+      }
+
+      // Other PCs running the File Drop desktop app
       for (const p of peers) {
         activeRows.push(`
           <div class="item-row">
@@ -2145,38 +2199,69 @@
             </div>
             <div class="item-actions">
               <span class="device-badge peer">App Open</span>
+              <button class="btn btn-outline btn-sm" data-rename-ip="${escapeHtml(p.ip)}" data-rename-cur="${escapeHtml(p.name)}">Rename</button>
               <a class="btn btn-primary btn-sm" href="${escapeHtml(p.url)}" target="_blank" rel="noopener noreferrer">Open</a>
             </div>
           </div>
         `);
       }
 
+      // Connected phones / remote browsers (never includes this device itself)
       for (const c of connected) {
         const badgeText = c.device === 'phone' ? 'PHONE' : 'WEB';
+        const kind = c.deviceKind ? ` &middot; ${escapeHtml(c.deviceKind)}` : '';
         activeRows.push(`
           <div class="item-row">
             <div class="item-left">
               <div class="ext-badge">${badgeText}</div>
               <div class="item-info">
                 <div class="item-name">${escapeHtml(c.label)}</div>
-                <div class="item-meta">${escapeHtml(c.ip)} &middot; Link open in browser</div>
+                <div class="item-meta">${escapeHtml(c.ip)}${kind}</div>
               </div>
             </div>
             <div class="item-actions">
               <span class="device-badge online">Connected</span>
+              <button class="btn btn-outline btn-sm" data-rename-ip="${escapeHtml(c.ip)}" data-rename-cur="${escapeHtml(c.label)}">Rename</button>
             </div>
           </div>
         `);
       }
 
+      // Allow renaming yourself at the bottom of the card header via subtle prompt
       activeDevicesList.innerHTML = activeRows.length === 0
         ? `<div class="empty-state">${
-            deviceType === 'laptop'
-              ? 'No other devices have File Drop open yet. Scan the QR code on the left with your phone.'
-              : 'Connected to your laptop. Any other devices with File Drop open will appear here.'
+            isHostPc
+              ? 'No phones or other PCs connected yet. Scan the QR code on the left with your phone.'
+              : 'No other devices found on this Wi-Fi.'
           }</div>`
         : activeRows.join('');
     }
+
+    activeDevicesList.addEventListener('click', async (e) => {
+      const btn = e.target.closest('[data-rename-ip]');
+      if (!btn) return;
+      const ip = btn.getAttribute('data-rename-ip');
+      const cur = btn.getAttribute('data-rename-cur') || '';
+      const next = prompt(`Rename device (${ip}):`, cur);
+      if (next === null) return;
+      try {
+        const res = await fetch('/api/devices/rename', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ip, name: next.trim() }),
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data.devices) {
+            lastDevicesRenderKey = '';
+            renderDevices(data.devices);
+          }
+          showToast(`Renamed to "${data.name}"`);
+        }
+      } catch (_) {
+        showToast('Rename failed');
+      }
+    });
 
     async function triggerWifiScan() {
       scanWifiBtn.disabled = true;
