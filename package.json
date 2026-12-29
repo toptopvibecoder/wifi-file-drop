@@ -1,0 +1,68 @@
+{
+  "name": "wifi-file-drop",
+  "version": "1.0.0",
+  "description": "Fast local Wi-Fi file transfer app for PC and phone (web client on phone, standalone desktop app on PC)",
+  "main": "electron-main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder --win nsis"
+  },
+  "build": {
+    "appId": "com.wififiledrop.app",
+    "productName": "Wi-Fi File Drop",
+    "afterPack": "scripts/set-icon.js",
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "toptopvibecoder",
+        "repo": "wifi-file-drop"
+      }
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "electron-main.js",
+      "server.js",
+      "qr.js",
+      "config.json",
+      "public/**/*",
+      "!dist",
+      "!shared",
+      "!scripts",
+      "!*.bat",
+      "!*.vbs",
+      "!benchmark-vs-localsend.js"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "public/icon.ico",
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Wi-Fi File Drop",
+      "installerIcon": "public/icon.ico",
+      "uninstallerIcon": "public/icon.ico",
+      "runAfterFinish": true
+    }
+  },
+  "devDependencies": {
+    "electron": "^35.0.0",
+    "electron-builder": "^25.1.8",
+    "rcedit": "^5.0.2"
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
+  }
+}
