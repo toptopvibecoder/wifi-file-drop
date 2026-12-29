@@ -157,13 +157,21 @@ app.whenReady().then(async () => {
   if (autoUpdater && app.isPackaged) {
     autoUpdater.autoDownload = true;
     autoUpdater.autoInstallOnAppQuit = true;
+    autoUpdater.disableDifferentialDownload = true;
     let latestVersion = '';
     autoUpdater.on('update-available', (info) => {
       latestVersion = (info && info.version) || '';
-      broadcast('update_status', { status: 'downloading', version: latestVersion, percent: 0 });
+      broadcast('update_status', { status: 'downloading', version: latestVersion, percent: 0, transferred: 0, total: 0, bytesPerSecond: 0 });
     });
     autoUpdater.on('download-progress', (p) => {
-      broadcast('update_status', { status: 'downloading', version: latestVersion, percent: p.percent || 0 });
+      broadcast('update_status', {
+        status: 'downloading',
+        version: latestVersion,
+        percent: p.percent || 0,
+        transferred: p.transferred || 0,
+        total: p.total || 0,
+        bytesPerSecond: p.bytesPerSecond || 0,
+      });
     });
     autoUpdater.on('update-downloaded', (info) => {
       latestVersion = (info && info.version) || latestVersion;

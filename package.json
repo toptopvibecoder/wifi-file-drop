@@ -1,6 +1,6 @@
 {
   "name": "wifi-file-drop",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "Fast local Wi-Fi file transfer app for PC and phone (web client on phone, standalone desktop app on PC)",
   "main": "electron-main.js",
   "scripts": {

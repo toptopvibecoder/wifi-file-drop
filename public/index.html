@@ -1467,7 +1467,10 @@
         try {
           const u = JSON.parse(e.data);
           if (u.status === 'downloading') {
-            updateBannerText.textContent = `Downloading update v${u.version || ''} (${Math.round(u.percent || 0)}%)...`;
+            const pct = Math.round(u.percent || 0);
+            const sizePart = u.total > 0 ? ` · ${formatBytes(u.transferred || 0)} / ${formatBytes(u.total)}` : '';
+            const speedPart = u.bytesPerSecond > 0 ? ` · ${formatBytes(u.bytesPerSecond)}/s` : '';
+            updateBannerText.textContent = `Downloading v${u.version || ''} (${pct}%${sizePart}${speedPart})`;
             installUpdateBtn.classList.add('hidden');
             updateBanner.classList.remove('hidden');
           } else if (u.status === 'downloaded') {
