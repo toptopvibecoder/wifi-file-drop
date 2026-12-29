@@ -938,10 +938,10 @@
           <label class="stream-picker" title="Parallel connections for uploads and downloads">
             Streams
             <select id="streamSelect">
-              <option value="1">1</option>
+              <option value="1" selected>1</option>
               <option value="2">2</option>
               <option value="3">3</option>
-              <option value="4" selected>4</option>
+              <option value="4">4</option>
               <option value="6">6</option>
               <option value="8">8</option>
             </select>
@@ -1129,10 +1129,13 @@
     mobileThemeBtn.addEventListener('click', toggleTheme);
 
     // Uniform Streams (synced between Laptop & Phone via /api/settings)
-    const CHUNK_THRESHOLD = 4 * 1024 * 1024;
-    const CHUNK_SIZE = 2 * 1024 * 1024; // 2 MB chunks = smooth live progress & fast recovery on Wi-Fi
-    let PARALLEL_STREAMS = parseInt(localStorage.getItem('wifidrop_streams') || '4', 10) || 4;
+    // 1 stream = pure sequential direct streaming (fastest & smoothest on Wi-Fi / iPhone)
+    // 2..8 streams = IDM-style parallel 8 MB chunk streams
+    const CHUNK_THRESHOLD = 16 * 1024 * 1024;
+    const CHUNK_SIZE = 8 * 1024 * 1024;
+    let PARALLEL_STREAMS = parseInt(localStorage.getItem('wifidrop_streams') || '1', 10) || 1;
     streamSelect.value = String(PARALLEL_STREAMS);
+    let activeTransferCount = 0;
 
     function applyStreams(val, notify = false) {
       const n = Math.min(8, Math.max(1, parseInt(val, 10) || 6));
@@ -1413,6 +1416,7 @@
       if (!data) return;
       if (typeof data.streams === 'number') applyStreams(data.streams, false);
       if (data.presence) updatePresence(data.presence);
+      if (data.devices) renderDevices(data.devices);
       if (Array.isArray(data.transfers)) renderIncomingTransfers(data.transfers);
       if (data.changed) {
         syncVersion = data.version;
@@ -1501,7 +1505,7 @@
     function startBackgroundSync() {
       if (syncStarted) return;
       syncStarted = true;
-      setInterval(() => { if (!document.hidden) checkSync(); }, 2000);
+      setInterval(() => { if (!document.hidden && activeTransferCount === 0) checkSync(); }, 2000);
 
       // Cleanly suspend & resume SSE on iOS Home Screen PWA switch so sockets never freeze
       document.addEventListener('visibilitychange', () => {
@@ -1739,7 +1743,8 @@
       });
 
       try {
-        if (!size || size < CHUNK_THRESHOLD) {
+        activeTransferCount++;
+        if (PARALLEL_STREAMS <= 1 || !size || size < CHUNK_THRESHOLD) {
           const res = await fetch(url, { signal: abortCtrl.signal });
           if (!res.ok) throw new Error(`Download failed (${res.status})`);
           const blob = await res.blob();
@@ -1828,6 +1833,8 @@
           metaEl.textContent = 'Download failed';
           metaEl.appendChild(createDismissBtn(item));
         }
+      } finally {
+        activeTransferCount = Math.max(0, activeTransferCount - 1);
       }
     }
 
@@ -1886,8 +1893,9 @@
     function handleFiles(fileList) {
       Array.from(fileList).forEach((file) => {
         const item = createQueueItem(file);
-        if (file.size >= CHUNK_THRESHOLD) uploadLargeChunked(file, item);
-        else {
+        if (PARALLEL_STREAMS > 1 && file.size >= CHUNK_THRESHOLD) {
+          uploadLargeChunked(file, item);
+        } else {
           pendingSmallUploads.push({ file, item });
           pumpSmallUploads();
         }
@@ -1907,6 +1915,11 @@
 
     function uploadSingleStream(file, item) {
       return new Promise((resolve) => {
+        activeTransferCount++;
+        const done = () => {
+          activeTransferCount = Math.max(0, activeTransferCount - 1);
+          resolve();
+        };
         const metaEl = item.querySelector('.queue-meta');
         const fillEl = item.querySelector('.progress-fill');
         const startedAt = Date.now();
@@ -1937,7 +1950,7 @@
           cancelBtn.remove();
           if (xhr.status >= 200 && xhr.status < 300) finishQueueItem(item, file.size, startedAt, 1);
           else { fillEl.style.background = 'var(--danger)'; metaEl.textContent = 'Failed'; metaEl.appendChild(createDismissBtn(item)); }
-          resolve();
+          done();
         };
         xhr.onabort = () => {
           cancelBtn.remove();
@@ -1948,20 +1961,21 @@
             item.remove();
             if (uploadQueue.children.length === 0) uploadQueue.classList.add('hidden');
           }, 1200);
-          resolve();
+          done();
         };
         xhr.onerror = () => {
           cancelBtn.remove();
           fillEl.style.background = 'var(--danger)';
           metaEl.textContent = 'Network error';
           metaEl.appendChild(createDismissBtn(item));
-          resolve();
+          done();
         };
         xhr.send(file);
       });
     }
 
     async function uploadLargeChunked(file, item) {
+      activeTransferCount++;
       const metaEl = item.querySelector('.queue-meta');
       const fillEl = item.querySelector('.progress-fill');
       const startedAt = Date.now();
@@ -2068,6 +2082,8 @@
           metaEl.textContent = 'Failed';
           metaEl.appendChild(createDismissBtn(item));
         }
+      } finally {
+        activeTransferCount = Math.max(0, activeTransferCount - 1);
       }
     }
 

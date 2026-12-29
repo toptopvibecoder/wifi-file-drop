@@ -80,6 +80,7 @@ pub struct ConnectedClient {
     pub device: String,
     pub ip: String,
     pub label: String,
+    pub last_seen: u64,
 }
 
 #[derive(Clone)]
@@ -128,6 +129,7 @@ pub struct AppState {
     pub notes: Mutex<Vec<NoteItem>>,
     pub sse_tx: broadcast::Sender<SseMsg>,
     pub sse_clients: Mutex<HashMap<String, ConnectedClient>>,
+    pub seen_clients: Mutex<HashMap<String, ConnectedClient>>,
     pub peers: Mutex<HashMap<String, DiscoveredPeer>>,
     pub scan_state: Mutex<ScanState>,
     pub active_transfers: Mutex<HashMap<String, ActiveTransfer>>,
@@ -378,7 +380,7 @@ impl AppState {
         let meta_path = shared_dir.join(".wifidrop-meta.json");
         let mut file_meta: HashMap<String, FileMetaEntry> = HashMap::new();
         let mut ip_aliases: HashMap<String, String> = HashMap::new();
-        let mut shared_streams: u8 = 6;
+        let mut shared_streams: u8 = 1;
 
         if let Ok(raw) = fs::read_to_string(&meta_path) {
             if let Ok(val) = serde_json::from_str::<Value>(&raw) {
@@ -422,6 +424,7 @@ impl AppState {
             notes: Mutex::new(Vec::new()),
             sse_tx,
             sse_clients: Mutex::new(HashMap::new()),
+            seen_clients: Mutex::new(HashMap::new()),
             peers: Mutex::new(HashMap::new()),
             scan_state: Mutex::new(ScanState {
                 scanning: false,
@@ -534,11 +537,68 @@ impl AppState {
         }
     }
 
+    pub fn touch_client(&self, ip: IpAddr, headers: &HeaderMap, explicit_device: Option<&str>) {
+        if is_local_ip(ip) {
+            return;
+        }
+        let ip_str = clean_ip(ip);
+        let device = match explicit_device {
+            Some("phone") => "phone".to_string(),
+            Some("laptop") => "laptop".to_string(),
+            _ => detect_device(ip, headers).to_string(),
+        };
+        let ua = headers
+            .get(header::USER_AGENT)
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or("");
+        let kind = parse_client_label(ua);
+        let is_new = {
+            let mut seen = self.seen_clients.lock().unwrap();
+            let existed = seen.contains_key(&ip_str);
+            seen.insert(
+                ip_str.clone(),
+                ConnectedClient {
+                    id: ip_str.clone(),
+                    device,
+                    ip: ip_str,
+                    label: kind,
+                    last_seen: now_ms(),
+                },
+            );
+            !existed
+        };
+        if is_new {
+            self.broadcast("presence", self.presence_json());
+            self.broadcast("devices_updated", self.devices_snapshot_json());
+        }
+    }
+
+    pub fn active_remote_clients(&self) -> Vec<ConnectedClient> {
+        let now = now_ms();
+        let mut by_ip: HashMap<String, ConnectedClient> = HashMap::new();
+        {
+            let clients = self.sse_clients.lock().unwrap();
+            for c in clients.values() {
+                if c.ip != "127.0.0.1" && c.ip != "::1" {
+                    by_ip.insert(c.ip.clone(), c.clone());
+                }
+            }
+        }
+        {
+            let mut seen = self.seen_clients.lock().unwrap();
+            seen.retain(|_, c| now.saturating_sub(c.last_seen) <= 15_000);
+            for (ip, c) in seen.iter() {
+                by_ip.entry(ip.clone()).or_insert_with(|| c.clone());
+            }
+        }
+        by_ip.into_values().collect()
+    }
+
     pub fn presence_json(&self) -> Value {
-        let clients = self.sse_clients.lock().unwrap();
+        let remotes = self.active_remote_clients();
         let mut phones = 0usize;
-        let mut laptops = 0usize;
-        for c in clients.values() {
+        let mut laptops = 1usize; // host PC
+        for c in &remotes {
             if c.device == "phone" {
                 phones += 1;
             } else {
@@ -598,28 +658,20 @@ impl AppState {
             .map(|ip| format!("http://{}:{}", ip, self.port))
             .collect();
 
-        let connected: Vec<Value> = {
-            let clients = self.sse_clients.lock().unwrap();
-            let mut seen = HashSet::new();
-            let mut out = Vec::new();
-            for c in clients.values() {
-                let is_local = c.ip == "127.0.0.1" || c.ip == "::1";
-                if is_local {
-                    continue;
-                }
-                if seen.insert(c.ip.clone()) {
-                    let alias = self.alias_for_ip(&c.ip);
-                    out.push(json!({
-                        "ip": c.ip,
-                        "device": c.device,
-                        "label": alias,
-                        "deviceKind": c.label,
-                        "isLocal": false,
-                    }));
-                }
-            }
-            out
-        };
+        let connected: Vec<Value> = self
+            .active_remote_clients()
+            .into_iter()
+            .map(|c| {
+                let alias = self.alias_for_ip(&c.ip);
+                json!({
+                    "ip": c.ip,
+                    "device": c.device,
+                    "label": alias,
+                    "deviceKind": c.label,
+                    "isLocal": false,
+                })
+            })
+            .collect();
 
         let peers: Vec<Value> = {
             let now = now_ms();
@@ -796,6 +848,7 @@ async fn api_info(
     ConnectInfo(addr): ConnectInfo<SocketAddr>,
     headers: HeaderMap,
 ) -> Json<Value> {
+    state.touch_client(addr.ip(), &headers, None);
     let lan_urls: Vec<String> = get_lan_ips()
         .into_iter()
         .map(|ip| format!("http://{}:{}", ip, state.port))
@@ -869,9 +922,11 @@ async fn api_sync(
     headers: HeaderMap,
     Query(q): Query<SyncQuery>,
 ) -> Json<Value> {
+    state.touch_client(addr.ip(), &headers, None);
     let scope = get_scope(&state, addr.ip(), &headers, q.device_id.as_deref());
     let cur_v = state.sync_version.load(Ordering::SeqCst);
     let streams = *state.shared_streams.lock().unwrap();
+    let devices = state.devices_snapshot_json();
     if q.v.unwrap_or(0) == cur_v {
         return Json(json!({
             "changed": false,
@@ -879,6 +934,7 @@ async fn api_sync(
             "streams": streams,
             "presence": state.presence_json(),
             "transfers": state.transfer_list_json(),
+            "devices": devices,
         }));
     }
     Json(json!({
@@ -889,6 +945,7 @@ async fn api_sync(
         "notes": state.list_notes_scoped(&scope),
         "presence": state.presence_json(),
         "transfers": state.transfer_list_json(),
+        "devices": devices,
     }))
 }
 
@@ -936,6 +993,7 @@ async fn api_events(
         } else {
             parse_client_label(ua)
         },
+        last_seen: now_ms(),
     };
 
     state.sse_clients.lock().unwrap().insert(id.clone(), client);
@@ -1050,7 +1108,7 @@ async fn api_upload_single(
     let temp_path = state
         .shared_dir
         .join(format!("{}.{}.uploading", name, transfer_id));
-    let mut file = match tokio::fs::File::create(&temp_path).await {
+    let raw_file = match tokio::fs::File::create(&temp_path).await {
         Ok(f) => f,
         Err(e) => {
             state.active_transfers.lock().unwrap().remove(&transfer_id);
@@ -1062,6 +1120,8 @@ async fn api_upload_single(
                 .into_response();
         }
     };
+    // 2 MB buffered writer: collapses thousands of 8KB TCP packets into large sequential SSD writes!
+    let mut file = tokio::io::BufWriter::with_capacity(2 * 1024 * 1024, raw_file);
 
     // Guard cleans up temp file if client cancels/aborts mid-upload
     struct UploadCleanup {
