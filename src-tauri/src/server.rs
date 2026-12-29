@@ -1181,9 +1181,8 @@ async fn api_upload_init(
                 .into_response()
         }
     };
-    if total_size > 0 {
-        let _ = file.set_len(total_size);
-    }
+    // Note: Do NOT call file.set_len(total_size) on Windows NTFS — jumping ahead
+    // on parallel writes triggers synchronous OS zero-fill stalls on large files!
 
     let client_id = headers
         .get("x-client-id")
@@ -1284,25 +1283,13 @@ async fn api_upload_chunk(
         }
     };
 
+    let mut buf = Vec::with_capacity(2 * 1024 * 1024);
     let mut stream = body.into_data_stream();
     while let Some(chunk_res) = stream.next().await {
         match chunk_res {
             Ok(bytes) => {
                 let len = bytes.len() as u64;
-                let write_off = cur_off;
-                cur_off += len;
-                let f = file.clone();
-                let write_res = tokio::task::spawn_blocking(move || {
-                    write_all_at(&f, &bytes, write_off)
-                })
-                .await;
-                if !matches!(write_res, Ok(Ok(()))) {
-                    return (
-                        StatusCode::INTERNAL_SERVER_ERROR,
-                        Json(json!({ "error": "Disk write failed" })),
-                    )
-                        .into_response();
-                }
+                buf.extend_from_slice(&bytes);
                 if let Some(t) = state.active_transfers.lock().unwrap().get_mut(&upload_id) {
                     t.received += len;
                 }
@@ -1316,6 +1303,17 @@ async fn api_upload_chunk(
                     .into_response();
             }
         }
+    }
+
+    // Single coalesced offset write per chunk (eliminates per-packet thread thrashing)
+    let f = file.clone();
+    let write_res = tokio::task::spawn_blocking(move || write_all_at(&f, &buf, cur_off)).await;
+    if !matches!(write_res, Ok(Ok(()))) {
+        return (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(json!({ "error": "Disk write failed" })),
+        )
+            .into_response();
     }
 
     Json(json!({ "ok": true })).into_response()
@@ -1909,7 +1907,28 @@ async fn api_update_install(
     let path = state.downloaded_update_path.lock().unwrap().clone();
     if let Some(exe) = path {
         if exe.exists() {
-            let _ = std::process::Command::new(&exe).spawn();
+            // Silent in-place update (/S) + automatic relaunch (no manual uninstall wizard!)
+            #[cfg(windows)]
+            {
+                use std::os::windows::process::CommandExt;
+                const CREATE_NO_WINDOW: u32 = 0x08000000;
+                let current_exe = std::env::current_exe()
+                    .map(|p| p.to_string_lossy().to_string())
+                    .unwrap_or_default();
+                let installer = exe.to_string_lossy().to_string();
+                let script = format!(
+                    "timeout /t 1 /nobreak >nul & \"{}\" /S & start \"\" \"{}\"",
+                    installer, current_exe
+                );
+                let _ = std::process::Command::new("cmd.exe")
+                    .args(["/C", &script])
+                    .creation_flags(CREATE_NO_WINDOW)
+                    .spawn();
+            }
+            #[cfg(not(windows))]
+            {
+                let _ = std::process::Command::new(&exe).spawn();
+            }
             let st = state.clone();
             tokio::spawn(async move {
                 tokio::time::sleep(Duration::from_millis(200)).await;
