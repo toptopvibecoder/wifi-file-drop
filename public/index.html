@@ -566,6 +566,35 @@
     }
 
     /* List Cards */
+    .filter-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--border);
+      overflow-x: auto;
+    }
+
+    .filter-pill {
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 0.76rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 120ms ease, color 120ms ease;
+    }
+    .filter-pill:hover { color: var(--text); }
+    .filter-pill.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
     .list-card {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -868,7 +897,7 @@
             <span id="sidebarDot" class="status-dot"></span>
             <span id="sidebarPeerText">Waiting</span>
           </span>
-          <button id="checkUpdateBtn" type="button" class="update-link hidden" title="Check GitHub for updates">v1.0.1</button>
+          <button id="checkUpdateBtn" type="button" class="update-link hidden" title="Check GitHub for updates">Check Updates</button>
         </div>
       </div>
     </aside>
@@ -949,6 +978,7 @@
               <span class="list-title">Shared Files</span>
               <input id="searchInput" class="search-input hidden" type="search" placeholder="Search files..." />
             </div>
+            <div id="deviceFilterBar" class="filter-bar hidden"></div>
             <div id="filesList"></div>
           </div>
         </section>
@@ -1036,6 +1066,7 @@
     const incomingQueue = document.getElementById('incomingQueue');
     const uploadQueue = document.getElementById('uploadQueue');
     const filesCard = document.getElementById('filesCard');
+    const deviceFilterBar = document.getElementById('deviceFilterBar');
     const filesList = document.getElementById('filesList');
     const filesCount = document.getElementById('filesCount');
     const searchInput = document.getElementById('searchInput');
@@ -1054,6 +1085,12 @@
 
     let deviceType = 'laptop';
     const clientId = Math.random().toString(36).slice(2) + Date.now().toString(36);
+    let persistentDeviceId = localStorage.getItem('wifidrop_device_id');
+    if (!persistentDeviceId) {
+      persistentDeviceId = 'dev_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+      localStorage.setItem('wifidrop_device_id', persistentDeviceId);
+    }
+    let activeDeviceFilter = 'all';
     let syncVersion = 0;
     let allFiles = [];
     let allNotes = [];
@@ -1252,7 +1289,7 @@
 
     function applyDeviceUI(info) {
       deviceType = detectClientDevice(info.device);
-      if (info.appVersion) checkUpdateBtn.textContent = `v${info.appVersion}`;
+      if (info.appVersion) checkUpdateBtn.title = `Current version v${info.appVersion} — click to check for updates`;
       if (deviceType === 'phone') {
         document.body.classList.add('is-phone');
         dropzoneTitle.textContent = 'Tap to send files to your laptop';
@@ -1281,7 +1318,7 @@
     async function init() {
       const [infoRes, syncRes] = await Promise.all([
         fetch('/api/info'),
-        fetch('/api/sync?v=0'),
+        fetch(`/api/sync?v=0&deviceId=${encodeURIComponent(persistentDeviceId)}`),
       ]);
       const info = await infoRes.json();
       const syncData = await syncRes.json();
@@ -1337,7 +1374,7 @@
 
     async function checkSync(force = false) {
       try {
-        const res = await fetch(`/api/sync?v=${force ? 0 : syncVersion}`);
+        const res = await fetch(`/api/sync?v=${force ? 0 : syncVersion}&deviceId=${encodeURIComponent(persistentDeviceId)}`);
         if (!res.ok) return;
         applySyncData(await res.json());
       } catch (_) {}
@@ -1393,9 +1430,49 @@
       window.addEventListener('online', () => { connectEvents(); checkSync(true); });
     }
 
+    function renderDeviceFilters() {
+      const isHostPc = deviceType === 'laptop' && (location.hostname === 'localhost' || location.hostname === '127.0.0.1');
+      if (!isHostPc) {
+        deviceFilterBar.classList.add('hidden');
+        return;
+      }
+      const map = new Map();
+      for (const f of allFiles) {
+        const id = f.ownerDeviceId || 'pc';
+        if (!map.has(id)) map.set(id, f.deviceLabel || (id === 'pc' ? 'Laptop' : 'Device'));
+      }
+      if (map.size <= 1) {
+        activeDeviceFilter = 'all';
+        deviceFilterBar.classList.add('hidden');
+        return;
+      }
+      if (activeDeviceFilter !== 'all' && !map.has(activeDeviceFilter)) {
+        activeDeviceFilter = 'all';
+      }
+      const pills = [`<button class="filter-pill ${activeDeviceFilter === 'all' ? 'active' : ''}" data-filter-device="all">All (${allFiles.length})</button>`];
+      for (const [id, label] of map.entries()) {
+        const count = allFiles.filter((f) => (f.ownerDeviceId || 'pc') === id).length;
+        pills.push(`<button class="filter-pill ${activeDeviceFilter === id ? 'active' : ''}" data-filter-device="${escapeHtml(id)}">${escapeHtml(label)} (${count})</button>`);
+      }
+      deviceFilterBar.innerHTML = pills.join('');
+      deviceFilterBar.classList.remove('hidden');
+    }
+
+    deviceFilterBar.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-filter-device]');
+      if (!btn) return;
+      activeDeviceFilter = btn.getAttribute('data-filter-device') || 'all';
+      renderFiles();
+    });
+
     function renderFiles() {
+      renderDeviceFilters();
       const q = searchInput.value.trim().toLowerCase();
-      const filtered = q ? allFiles.filter((f) => f.name.toLowerCase().includes(q)) : allFiles;
+      const filtered = allFiles.filter((f) => {
+        if (activeDeviceFilter !== 'all' && (f.ownerDeviceId || 'pc') !== activeDeviceFilter) return false;
+        if (q && !f.name.toLowerCase().includes(q)) return false;
+        return true;
+      });
 
       if (allFiles.length === 0) {
         filesCard.classList.add('hidden');
@@ -1415,13 +1492,15 @@
 
       filesList.innerHTML = filtered
         .map(
-          (f) => `
+          (f) => {
+            const devTag = f.deviceLabel ? ` &middot; ${escapeHtml(f.deviceLabel)}` : '';
+            return `
           <div class="item-row">
             <div class="item-left">
               <div class="ext-badge">${escapeHtml(getExt(f.name))}</div>
               <div class="item-info">
                 <div class="item-name" title="${escapeHtml(f.name)}">${escapeHtml(f.name)}</div>
-                <div class="item-meta">${formatBytes(f.size)} &middot; ${formatTime(f.modifiedAt)}</div>
+                <div class="item-meta">${formatBytes(f.size)} &middot; ${formatTime(f.modifiedAt)}${devTag}</div>
               </div>
             </div>
             <div class="item-actions">
@@ -1432,7 +1511,8 @@
               }
               <button class="btn btn-danger-ghost" data-delete-file="${escapeHtml(f.name)}">Delete</button>
             </div>
-          </div>`
+          </div>`;
+          }
         )
         .join('');
     }
@@ -1469,7 +1549,10 @@
       if (!btn) return;
       const name = btn.getAttribute('data-delete-file');
       if (!confirm(`Delete "${name}"?`)) return;
-      const res = await fetch(`/api/files/${encodeURIComponent(name)}`, { method: 'DELETE' });
+      const res = await fetch(`/api/files/${encodeURIComponent(name)}`, {
+        method: 'DELETE',
+        headers: { 'X-Device-Id': persistentDeviceId },
+      });
       if (res.ok) {
         showToast('File deleted');
         checkSync();
@@ -1501,7 +1584,7 @@
     }
 
     async function startIdmDownload(name, size) {
-      const url = `/api/download/${encodeURIComponent(name)}`;
+      const url = `/api/download/${encodeURIComponent(name)}?deviceId=${encodeURIComponent(persistentDeviceId)}`;
       const supportsDiskStream = typeof window.showSaveFilePicker === 'function';
 
       if (!supportsDiskStream && size > MOBILE_BLOB_LIMIT) {
@@ -1687,6 +1770,7 @@
         xhr.setRequestHeader('X-File-Name', encodeURIComponent(file.name));
         xhr.setRequestHeader('X-Client-Id', clientId);
         xhr.setRequestHeader('X-Device', deviceType);
+        xhr.setRequestHeader('X-Device-Id', persistentDeviceId);
 
         xhr.upload.onprogress = (e) => {
           if (!e.lengthComputable) return;
@@ -1716,7 +1800,12 @@
       try {
         const initRes = await fetch('/api/upload/init', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'X-Client-Id': clientId, 'X-Device': deviceType },
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Client-Id': clientId,
+            'X-Device': deviceType,
+            'X-Device-Id': persistentDeviceId,
+          },
           body: JSON.stringify({ name: file.name, size: file.size }),
         });
         const initData = await initRes.json();
@@ -1813,7 +1902,7 @@
       try {
         const res = await fetch('/api/notes', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', 'X-Device-Id': persistentDeviceId },
           body: JSON.stringify({ text }),
         });
         if (res.ok) {

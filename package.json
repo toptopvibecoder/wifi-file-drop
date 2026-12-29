@@ -1,6 +1,6 @@
 {
   "name": "wifi-file-drop",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Fast local Wi-Fi file transfer app for PC and phone (web client on phone, standalone desktop app on PC)",
   "main": "electron-main.js",
   "scripts": {
@@ -15,7 +15,8 @@
       {
         "provider": "github",
         "owner": "toptopvibecoder",
-        "repo": "wifi-file-drop"
+        "repo": "wifi-file-drop",
+        "releaseType": "release"
       }
     ],
     "directories": {

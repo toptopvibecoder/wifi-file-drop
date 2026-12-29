@@ -40,6 +40,58 @@ const SHARED_DIR = path.isAbsolute(config.sharedDir)
 
 fs.mkdirSync(SHARED_DIR, { recursive: true });
 
+// Persistent per-device file metadata (stored as hidden dotfile in SHARED_DIR)
+// Maps filename -> { ownerDeviceId: 'pc' | '<phoneId>', deviceLabel: string, createdAt: number }
+const META_PATH = path.join(SHARED_DIR, '.wifidrop-meta.json');
+let fileMeta = {};
+try {
+  if (fs.existsSync(META_PATH)) {
+    fileMeta = JSON.parse(fs.readFileSync(META_PATH, 'utf8')) || {};
+  }
+} catch (_) {
+  fileMeta = {};
+}
+
+function saveFileMeta() {
+  try {
+    fs.writeFileSync(META_PATH, JSON.stringify(fileMeta, null, 2), 'utf8');
+  } catch (_) {}
+}
+
+function recordFileMeta(name, ownerDeviceId, deviceLabel) {
+  fileMeta[name] = {
+    ownerDeviceId: ownerDeviceId || 'pc',
+    deviceLabel: deviceLabel || 'Laptop',
+    createdAt: Date.now(),
+  };
+  saveFileMeta();
+}
+
+function deleteFileMeta(name) {
+  if (fileMeta[name]) {
+    delete fileMeta[name];
+    saveFileMeta();
+  }
+}
+
+function isLocalReq(req) {
+  const ip = req.socket.remoteAddress || '';
+  return ip === '127.0.0.1' || ip === '::1' || ip === '::ffff:127.0.0.1';
+}
+
+function getRequesterScope(req, urlObj) {
+  const isHost = isLocalReq(req);
+  const deviceId = String(
+    req.headers['x-device-id'] ||
+      (urlObj && urlObj.searchParams.get('deviceId')) ||
+      (isHost ? 'pc' : '')
+  ).slice(0, 64);
+  const deviceLabel = String(
+    req.headers['x-device-label'] || (isHost ? 'Laptop' : parseClientLabel(req.headers['user-agent'] || ''))
+  ).slice(0, 64);
+  return { isHost, deviceId: deviceId || (isHost ? 'pc' : 'unknown'), deviceLabel };
+}
+
 // Cache static assets in memory (auto-reloads index.html if edited)
 let cachedHtml = fs.readFileSync(HTML_PATH);
 try {
@@ -452,24 +504,36 @@ function resolveSharedFile(name) {
   return full;
 }
 
-function listSharedFiles() {
+function listSharedFiles(scope = { isHost: true, deviceId: 'pc' }) {
   const entries = fs.readdirSync(SHARED_DIR, { withFileTypes: true });
   const files = [];
   for (const entry of entries) {
     if (!entry.isFile()) continue;
-    if (entry.name.endsWith('.uploading')) continue;
+    if (entry.name.endsWith('.uploading') || entry.name === '.wifidrop-meta.json') continue;
     const full = path.join(SHARED_DIR, entry.name);
     try {
       const stat = fs.statSync(full);
+      const meta = fileMeta[entry.name] || { ownerDeviceId: 'pc', deviceLabel: 'Laptop' };
+      // Privacy isolation: phones only see files from the Laptop or from THIS phone
+      if (!scope.isHost && meta.ownerDeviceId !== 'pc' && meta.ownerDeviceId !== scope.deviceId) {
+        continue;
+      }
       files.push({
         name: entry.name,
         size: stat.size,
         modifiedAt: stat.mtimeMs,
+        ownerDeviceId: meta.ownerDeviceId,
+        deviceLabel: meta.deviceLabel,
       });
     } catch (_) {}
   }
   files.sort((a, b) => b.modifiedAt - a.modifiedAt);
   return files;
+}
+
+function listScopedNotes(scope = { isHost: true, deviceId: 'pc' }) {
+  if (scope.isHost) return notes;
+  return notes.filter((n) => !n.ownerDeviceId || n.ownerDeviceId === 'pc' || n.ownerDeviceId === scope.deviceId);
 }
 
 const server = http.createServer(async (req, res) => {
@@ -565,6 +629,7 @@ const server = http.createServer(async (req, res) => {
 
     // Ultra-lightweight background sync check (only returns lists when version changed)
     if (req.method === 'GET' && pathname === '/api/sync') {
+      const scope = getRequesterScope(req, url);
       const clientVersion = parseInt(url.searchParams.get('v') || '0', 10);
       if (clientVersion === syncVersion) {
         sendJson(res, 200, {
@@ -578,8 +643,8 @@ const server = http.createServer(async (req, res) => {
       sendJson(res, 200, {
         changed: true,
         version: syncVersion,
-        files: listSharedFiles(),
-        notes,
+        files: listSharedFiles(scope),
+        notes: listScopedNotes(scope),
         presence: getConnectedCounts(),
         transfers: getTransferList(),
       });
@@ -632,11 +697,12 @@ const server = http.createServer(async (req, res) => {
 
     // List files
     if (req.method === 'GET' && pathname === '/api/files') {
-      sendJson(res, 200, { files: listSharedFiles(), version: syncVersion });
+      const scope = getRequesterScope(req, url);
+      sendJson(res, 200, { files: listSharedFiles(scope), version: syncVersion });
       return;
     }
 
-    // Fast single-stream upload (best for files < 16 MB)
+    // Fast single-stream upload (best for files < 4 MB)
     if (req.method === 'POST' && pathname === '/api/upload') {
       const encodedName = req.headers['x-file-name'];
       if (!encodedName) {
@@ -650,6 +716,7 @@ const server = http.createServer(async (req, res) => {
         rawName = String(encodedName);
       }
 
+      const scope = getRequesterScope(req, url);
       const { name, fullPath } = getUniqueFilePath(rawName);
       const transferId = crypto.randomBytes(6).toString('hex');
       const totalSize = parseInt(req.headers['content-length'] || '0', 10) || 0;
@@ -709,6 +776,7 @@ const server = http.createServer(async (req, res) => {
           activeTransfers.delete(transferId);
           broadcastTransfers(true);
           fs.renameSync(tempPath, fullPath);
+          recordFileMeta(name, scope.isHost ? 'pc' : scope.deviceId, scope.deviceLabel);
           const stat = fs.statSync(fullPath);
           bumpVersion('files_updated', { action: 'upload', name });
           sendJson(res, 200, {
@@ -730,6 +798,7 @@ const server = http.createServer(async (req, res) => {
     // Parallel chunked upload: 1) Init
     if (req.method === 'POST' && pathname === '/api/upload/init') {
       const body = await readJsonBody(req);
+      const scope = getRequesterScope(req, url);
       const { name, fullPath } = getUniqueFilePath(body.name || 'file');
       const uploadId = crypto.randomBytes(8).toString('hex');
       const tempPath = `${fullPath}.${uploadId}.uploading`;
@@ -751,6 +820,8 @@ const server = http.createServer(async (req, res) => {
         received: 0,
         clientId,
         from,
+        ownerDeviceId: scope.isHost ? 'pc' : scope.deviceId,
+        deviceLabel: scope.deviceLabel,
         startedAt,
       };
       activeChunkUploads.set(uploadId, session);
@@ -840,6 +911,7 @@ const server = http.createServer(async (req, res) => {
       broadcastTransfers(true);
       fs.closeSync(session.fd);
       fs.renameSync(session.tempPath, session.finalPath);
+      recordFileMeta(session.name, session.ownerDeviceId, session.deviceLabel);
       const stat = fs.statSync(session.finalPath);
       bumpVersion('files_updated', { action: 'upload', name: session.name });
       sendJson(res, 200, {
@@ -876,6 +948,12 @@ const server = http.createServer(async (req, res) => {
 
       const stat = fs.statSync(fullPath);
       const fileName = path.basename(fullPath);
+      const scope = getRequesterScope(req, url);
+      const meta = fileMeta[fileName];
+      if (!scope.isHost && meta && meta.ownerDeviceId !== 'pc' && meta.ownerDeviceId !== scope.deviceId) {
+        sendJson(res, 403, { error: 'Not authorized for this file.' });
+        return;
+      }
       const encodedFileName = encodeURIComponent(fileName);
       const range = req.headers.range;
 
@@ -939,19 +1017,29 @@ const server = http.createServer(async (req, res) => {
         sendJson(res, 404, { error: 'File not found.' });
         return;
       }
+      const fileName = path.basename(fullPath);
+      const scope = getRequesterScope(req, url);
+      const meta = fileMeta[fileName];
+      if (!scope.isHost && meta && meta.ownerDeviceId !== 'pc' && meta.ownerDeviceId !== scope.deviceId) {
+        sendJson(res, 403, { error: 'Not authorized to delete this file.' });
+        return;
+      }
       fs.unlinkSync(fullPath);
-      bumpVersion('files_updated', { action: 'delete', name: path.basename(fullPath) });
+      deleteFileMeta(fileName);
+      bumpVersion('files_updated', { action: 'delete', name: fileName });
       sendJson(res, 200, { ok: true });
       return;
     }
 
     // Quick text / clipboard notes
     if (req.method === 'GET' && pathname === '/api/notes') {
-      sendJson(res, 200, { notes, version: syncVersion });
+      const scope = getRequesterScope(req, url);
+      sendJson(res, 200, { notes: listScopedNotes(scope), version: syncVersion });
       return;
     }
 
     if (req.method === 'POST' && pathname === '/api/notes') {
+      const scope = getRequesterScope(req, url);
       const body = await readJsonBody(req);
       const text = String(body.text || '').trim();
       if (!text) {
@@ -961,6 +1049,8 @@ const server = http.createServer(async (req, res) => {
       const note = {
         id: crypto.randomBytes(6).toString('hex'),
         text: text.slice(0, 10000),
+        ownerDeviceId: scope.isHost ? 'pc' : scope.deviceId,
+        deviceLabel: scope.deviceLabel,
         createdAt: Date.now(),
       };
       notes.unshift(note);
