@@ -1148,22 +1148,31 @@ async fn api_upload_single(
                 .into_response();
         }
     };
-    // 4 MB buffered writer: collapses thousands of TCP packets into large sequential SSD writes!
-    let mut file = tokio::io::BufWriter::with_capacity(4 * 1024 * 1024, raw_file);
+    // 4 MB buffered writer running on a pipelined task fed by a bounded mpsc channel
+    // so Wi-Fi TCP draining overlaps 100% with SSD flushes (LocalSend save.rs pattern)
+    let mut writer_file = tokio::io::BufWriter::with_capacity(4 * 1024 * 1024, raw_file);
+    let (tx, mut rx) = tokio::sync::mpsc::channel::<axum::body::Bytes>(32);
+
+    let writer_handle = tokio::spawn(async move {
+        while let Some(bytes) = rx.recv().await {
+            writer_file.write_all(&bytes).await?;
+        }
+        writer_file.flush().await?;
+        Ok::<(), std::io::Error>(())
+    });
 
     let mut stream = body.into_data_stream();
     let mut pending_bytes: u64 = 0;
+    let mut stream_err: Option<String> = None;
     while let Some(chunk_res) = stream.next().await {
         match chunk_res {
             Ok(bytes) => {
-                if let Err(e) = file.write_all(&bytes).await {
-                    return (
-                        StatusCode::INTERNAL_SERVER_ERROR,
-                        Json(json!({ "error": e.to_string() })),
-                    )
-                        .into_response();
+                let len = bytes.len() as u64;
+                if tx.send(bytes).await.is_err() {
+                    stream_err = Some("Disk writer terminated".into());
+                    break;
                 }
-                pending_bytes += bytes.len() as u64;
+                pending_bytes += len;
                 if pending_bytes >= 256 * 1024 {
                     if let Some(t) = state.active_transfers.lock().unwrap().get_mut(&transfer_id) {
                         t.received += pending_bytes;
@@ -1173,22 +1182,35 @@ async fn api_upload_single(
                 }
             }
             Err(e) => {
-                return (
-                    StatusCode::BAD_REQUEST,
-                    Json(json!({ "error": e.to_string() })),
-                )
-                    .into_response();
+                stream_err = Some(e.to_string());
+                break;
             }
         }
     }
+    drop(tx); // Signal writer task to flush and close Windows file handle
+
+    let write_res = writer_handle.await;
+
+    if let Some(err_msg) = stream_err {
+        return (
+            StatusCode::BAD_REQUEST,
+            Json(json!({ "error": err_msg })),
+        )
+            .into_response();
+    }
+    if !matches!(write_res, Ok(Ok(()))) {
+        return (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(json!({ "error": "Disk write failed" })),
+        )
+            .into_response();
+    }
+
     if pending_bytes > 0 {
         if let Some(t) = state.active_transfers.lock().unwrap().get_mut(&transfer_id) {
             t.received += pending_bytes;
         }
     }
-
-    let _ = file.flush().await;
-    drop(file);
 
     if let Err(e) = fs::rename(&temp_path, &final_path) {
         return (
@@ -1353,17 +1375,29 @@ async fn api_upload_chunk(
         }
     };
 
-    let mut buf = Vec::with_capacity(2 * 1024 * 1024);
+    // Pre-size buffer from Content-Length (eliminates 2MB->4MB->8MB realloc + memcpy per chunk)
+    let expected_len = headers
+        .get(header::CONTENT_LENGTH)
+        .and_then(|v| v.to_str().ok())
+        .and_then(|s| s.parse::<usize>().ok())
+        .map(|n| n.min(32 * 1024 * 1024))
+        .unwrap_or(8 * 1024 * 1024);
+    let mut buf = Vec::with_capacity(expected_len);
     let mut stream = body.into_data_stream();
+    let mut pending_bytes: u64 = 0;
     while let Some(chunk_res) = stream.next().await {
         match chunk_res {
             Ok(bytes) => {
                 let len = bytes.len() as u64;
                 buf.extend_from_slice(&bytes);
-                if let Some(t) = state.active_transfers.lock().unwrap().get_mut(&upload_id) {
-                    t.received += len;
+                pending_bytes += len;
+                if pending_bytes >= 256 * 1024 {
+                    if let Some(t) = state.active_transfers.lock().unwrap().get_mut(&upload_id) {
+                        t.received += pending_bytes;
+                    }
+                    pending_bytes = 0;
+                    state.broadcast_transfers(false);
                 }
-                state.broadcast_transfers(false);
             }
             Err(e) => {
                 return (
@@ -1373,6 +1407,12 @@ async fn api_upload_chunk(
                     .into_response();
             }
         }
+    }
+    if pending_bytes > 0 {
+        if let Some(t) = state.active_transfers.lock().unwrap().get_mut(&upload_id) {
+            t.received += pending_bytes;
+        }
+        state.broadcast_transfers(false);
     }
 
     // Single coalesced offset write per chunk (eliminates per-packet thread thrashing)
@@ -2204,10 +2244,28 @@ fn spawn_udp_discovery(state: Arc<AppState>) {
     });
 }
 
+fn bind_tuned_listener(port: u16) -> Result<TcpListener, std::io::Error> {
+    let addr: SocketAddr = ([0, 0, 0, 0], port).into();
+    let sock = socket2::Socket::new(
+        socket2::Domain::IPV4,
+        socket2::Type::STREAM,
+        Some(socket2::Protocol::TCP),
+    )?;
+    let _ = sock.set_reuse_address(true);
+    let _ = sock.set_nodelay(true);
+    let _ = sock.set_recv_buffer_size(2 * 1024 * 1024);
+    let _ = sock.set_send_buffer_size(2 * 1024 * 1024);
+    sock.set_nonblocking(true)?;
+    sock.bind(&addr.into())?;
+    sock.listen(128)?;
+    let std_listener: std::net::TcpListener = sock.into();
+    TcpListener::from_std(std_listener)
+}
+
 pub async fn start_http_server(shared_dir: PathBuf) -> Result<(u16, Arc<AppState>), std::io::Error> {
-    let listener = match TcpListener::bind("0.0.0.0:8080").await {
+    let listener = match bind_tuned_listener(8080) {
         Ok(l) => l,
-        Err(_) => TcpListener::bind("0.0.0.0:0").await?,
+        Err(_) => bind_tuned_listener(0)?,
     };
     let port = listener.local_addr()?.port();
     let state = AppState::new(shared_dir, port);

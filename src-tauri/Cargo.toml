@@ -1,6 +1,6 @@
 [package]
 name = "wifi-file-drop"
-version = "2.0.7"
+version = "2.0.8"
 description = "Fast local Wi-Fi file transfer app for Windows with QR code phone web client"
 edition = "2021"
 
@@ -23,10 +23,11 @@ uuid = { version = "1", features = ["v4"] }
 reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json", "stream"] }
 percent-encoding = "2"
 open = "5"
+socket2 = "0.5"
 
 [profile.release]
 panic = "abort"
 codegen-units = 1
 lto = true
-opt-level = "s"
+opt-level = 3
 strip = true
