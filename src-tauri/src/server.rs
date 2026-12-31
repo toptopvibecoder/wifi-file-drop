@@ -2030,40 +2030,47 @@ async fn api_update_install(
             {
                 use std::os::windows::process::CommandExt;
                 const CREATE_NO_WINDOW: u32 = 0x08000000;
-                let current_exe = std::env::current_exe()
+                let raw_cur = std::env::current_exe()
                     .map(|p| p.to_string_lossy().to_string())
                     .unwrap_or_default();
-                let downloaded = exe.to_string_lossy().to_string();
+                let current_exe = raw_cur
+                    .strip_prefix(r"\\?\")
+                    .unwrap_or(&raw_cur)
+                    .to_string();
+                let raw_dl = exe.to_string_lossy().to_string();
+                let downloaded = raw_dl
+                    .strip_prefix(r"\\?\")
+                    .unwrap_or(&raw_dl)
+                    .to_string();
+                let ps_escape = |s: &str| s.replace('\'', "''");
+                let cur_q = ps_escape(&current_exe);
+                let dl_q = ps_escape(&downloaded);
                 let is_raw_swap = downloaded.ends_with(".bin.exe");
-                let script = if is_raw_swap {
-                    // Instant in-place binary swap: overwrites current .exe directly without uninstalling!
+                let ps1_path = std::env::temp_dir().join("wifidrop_update.ps1");
+                let ps1_body = if is_raw_swap {
                     format!(
-                        "for /L %i in (1,1,20) do (move /Y \"{}\" \"{}\" >nul 2>&1 && goto :run || timeout /t 1 /nobreak >nul)\r\n:run\r\nstart \"\" \"{}\"",
-                        downloaded, current_exe, current_exe
+                        "Start-Sleep -Milliseconds 500\r\nfor ($i = 0; $i -lt 40; $i++) {{\r\n  try {{\r\n    Move-Item -LiteralPath '{}' -Destination '{}' -Force -ErrorAction Stop\r\n    break\r\n  }} catch {{\r\n    Start-Sleep -Milliseconds 250\r\n  }}\r\n}}\r\nStart-Process -FilePath '{}'\r\nRemove-Item -LiteralPath $MyInvocation.MyCommand.Path -Force -ErrorAction SilentlyContinue\r\n",
+                        dl_q, cur_q, cur_q
                     )
                 } else {
                     format!(
-                        "timeout /t 1 /nobreak >nul & \"{}\" /S & start \"\" \"{}\"",
-                        downloaded, current_exe
+                        "Start-Sleep -Milliseconds 500\r\nStart-Process -FilePath '{}' -ArgumentList '/S' -Wait\r\nStart-Process -FilePath '{}'\r\nRemove-Item -LiteralPath $MyInvocation.MyCommand.Path -Force -ErrorAction SilentlyContinue\r\n",
+                        dl_q, cur_q
                     )
                 };
-                if is_raw_swap {
-                    let bat_path = std::env::temp_dir().join("wifidrop_swap.cmd");
-                    let bat_body = format!(
-                        "@echo off\r\nfor /L %%i in (1,1,20) do (\r\n  move /Y \"{}\" \"{}\" >nul 2>&1 && goto :run\r\n  ping -n 2 127.0.0.1 >nul\r\n)\r\n:run\r\nstart \"\" \"{}\"\r\ndel \"%~f0\" >nul 2>&1\r\n",
-                        downloaded, current_exe, current_exe
-                    );
-                    let _ = fs::write(&bat_path, bat_body);
-                    let _ = std::process::Command::new("cmd.exe")
-                        .args(["/C", &bat_path.to_string_lossy()])
-                        .creation_flags(CREATE_NO_WINDOW)
-                        .spawn();
-                } else {
-                    let _ = std::process::Command::new("cmd.exe")
-                        .args(["/C", &script])
-                        .creation_flags(CREATE_NO_WINDOW)
-                        .spawn();
-                }
+                let _ = fs::write(&ps1_path, ps1_body);
+                let _ = std::process::Command::new("powershell.exe")
+                    .args([
+                        "-NoProfile",
+                        "-ExecutionPolicy",
+                        "Bypass",
+                        "-WindowStyle",
+                        "Hidden",
+                        "-File",
+                        &ps1_path.to_string_lossy(),
+                    ])
+                    .creation_flags(CREATE_NO_WINDOW)
+                    .spawn();
             }
             #[cfg(not(windows))]
             {
