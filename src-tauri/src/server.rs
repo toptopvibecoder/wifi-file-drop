@@ -2197,31 +2197,6 @@ fn spawn_udp_discovery(state: Arc<AppState>) {
     });
 }
 
-struct NoDelayListener(TcpListener);
-
-impl axum::serve::Listener for NoDelayListener {
-    type Io = tokio::net::TcpStream;
-    type Addr = SocketAddr;
-
-    async fn accept(&mut self) -> (Self::Io, Self::Addr) {
-        loop {
-            match self.0.accept().await {
-                Ok((stream, addr)) => {
-                    let _ = stream.set_nodelay(true);
-                    return (stream, addr);
-                }
-                Err(_) => {
-                    tokio::time::sleep(Duration::from_millis(50)).await;
-                }
-            }
-        }
-    }
-
-    fn local_addr(&self) -> std::io::Result<Self::Addr> {
-        self.0.local_addr()
-    }
-}
-
 pub async fn start_http_server(shared_dir: PathBuf) -> Result<(u16, Arc<AppState>), std::io::Error> {
     let listener = match TcpListener::bind("0.0.0.0:8080").await {
         Ok(l) => l,
@@ -2323,7 +2298,7 @@ pub async fn start_http_server(shared_dir: PathBuf) -> Result<(u16, Arc<AppState
 
     tokio::spawn(async move {
         let _ = axum::serve(
-            NoDelayListener(listener),
+            listener,
             app.into_make_service_with_connect_info::<SocketAddr>(),
         )
         .await;
