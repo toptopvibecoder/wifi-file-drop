@@ -1871,23 +1871,32 @@ pub async fn check_github_update(state: Arc<AppState>) -> Value {
         return json!({ "status": "up-to-date", "version": APP_VERSION });
     }
 
-    let exe_url = rel
-        .get("assets")
-        .and_then(|v| v.as_array())
-        .and_then(|arr| {
-            arr.iter().find_map(|a| {
-                let name = a.get("name")?.as_str()?;
-                if name.ends_with(".exe") {
-                    a.get("browser_download_url")?.as_str().map(|s| s.to_string())
-                } else {
-                    None
-                }
-            })
-        });
-
-    let exe_url = match exe_url {
-        Some(u) => u,
-        None => return json!({ "status": "up-to-date", "version": APP_VERSION }),
+    // Prefer raw wifi-file-drop.exe for instant in-place swap (no NSIS uninstall!), fallback to setup .exe
+    let assets = rel.get("assets").and_then(|v| v.as_array());
+    let raw_bin_url = assets.and_then(|arr| {
+        arr.iter().find_map(|a| {
+            let name = a.get("name")?.as_str()?;
+            if name.eq_ignore_ascii_case("wifi-file-drop.exe") {
+                a.get("browser_download_url")?.as_str().map(|s| s.to_string())
+            } else {
+                None
+            }
+        })
+    });
+    let setup_url = assets.and_then(|arr| {
+        arr.iter().find_map(|a| {
+            let name = a.get("name")?.as_str()?;
+            if name.ends_with(".exe") && !name.eq_ignore_ascii_case("wifi-file-drop.exe") {
+                a.get("browser_download_url")?.as_str().map(|s| s.to_string())
+            } else {
+                None
+            }
+        })
+    });
+    let (exe_url, is_raw_bin) = match (raw_bin_url, setup_url) {
+        (Some(u), _) => (u, true),
+        (None, Some(u)) => (u, false),
+        _ => return json!({ "status": "up-to-date", "version": APP_VERSION }),
     };
 
     // Already downloaded?
@@ -1926,7 +1935,12 @@ pub async fn check_github_update(state: Arc<AppState>) -> Value {
             _ => return,
         };
         let total = resp.content_length().unwrap_or(0);
-        let out_path = std::env::temp_dir().join(format!("Wi-Fi-File-Drop-Setup-{}.exe", ver_clone));
+        let file_name = if is_raw_bin {
+            format!("wifi-file-drop-{}.bin.exe", ver_clone)
+        } else {
+            format!("Wi-Fi-File-Drop-Setup-{}.exe", ver_clone)
+        };
+        let out_path = std::env::temp_dir().join(file_name);
         let mut out_file = match tokio::fs::File::create(&out_path).await {
             Ok(f) => f,
             Err(_) => return,
@@ -2002,7 +2016,6 @@ async fn api_update_install(
     let path = state.downloaded_update_path.lock().unwrap().clone();
     if let Some(exe) = path {
         if exe.exists() {
-            // Silent in-place update (/S) + automatic relaunch (no manual uninstall wizard!)
             #[cfg(windows)]
             {
                 use std::os::windows::process::CommandExt;
@@ -2010,15 +2023,37 @@ async fn api_update_install(
                 let current_exe = std::env::current_exe()
                     .map(|p| p.to_string_lossy().to_string())
                     .unwrap_or_default();
-                let installer = exe.to_string_lossy().to_string();
-                let script = format!(
-                    "timeout /t 1 /nobreak >nul & \"{}\" /S & start \"\" \"{}\"",
-                    installer, current_exe
-                );
-                let _ = std::process::Command::new("cmd.exe")
-                    .args(["/C", &script])
-                    .creation_flags(CREATE_NO_WINDOW)
-                    .spawn();
+                let downloaded = exe.to_string_lossy().to_string();
+                let is_raw_swap = downloaded.ends_with(".bin.exe");
+                let script = if is_raw_swap {
+                    // Instant in-place binary swap: overwrites current .exe directly without uninstalling!
+                    format!(
+                        "for /L %i in (1,1,20) do (move /Y \"{}\" \"{}\" >nul 2>&1 && goto :run || timeout /t 1 /nobreak >nul)\r\n:run\r\nstart \"\" \"{}\"",
+                        downloaded, current_exe, current_exe
+                    )
+                } else {
+                    format!(
+                        "timeout /t 1 /nobreak >nul & \"{}\" /S & start \"\" \"{}\"",
+                        downloaded, current_exe
+                    )
+                };
+                if is_raw_swap {
+                    let bat_path = std::env::temp_dir().join("wifidrop_swap.cmd");
+                    let bat_body = format!(
+                        "@echo off\r\nfor /L %%i in (1,1,20) do (\r\n  move /Y \"{}\" \"{}\" >nul 2>&1 && goto :run\r\n  ping -n 2 127.0.0.1 >nul\r\n)\r\n:run\r\nstart \"\" \"{}\"\r\ndel \"%~f0\" >nul 2>&1\r\n",
+                        downloaded, current_exe, current_exe
+                    );
+                    let _ = fs::write(&bat_path, bat_body);
+                    let _ = std::process::Command::new("cmd.exe")
+                        .args(["/C", &bat_path.to_string_lossy()])
+                        .creation_flags(CREATE_NO_WINDOW)
+                        .spawn();
+                } else {
+                    let _ = std::process::Command::new("cmd.exe")
+                        .args(["/C", &script])
+                        .creation_flags(CREATE_NO_WINDOW)
+                        .spawn();
+                }
             }
             #[cfg(not(windows))]
             {
