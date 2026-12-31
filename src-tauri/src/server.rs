@@ -117,6 +117,26 @@ pub struct ScanState {
     pub scanned_at: u64,
 }
 
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TransferFileSummary {
+    pub name: String,
+    pub size: u64,
+}
+
+#[derive(Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PendingTransferRequest {
+    pub id: String,
+    pub from_name: String,
+    pub from_ip: String,
+    pub from_device: String,
+    pub files: Vec<TransferFileSummary>,
+    pub total_size: u64,
+    pub status: String, // "pending" | "accepted" | "declined" | "cancelled"
+    pub created_at: u64,
+}
+
 pub struct AppState {
     pub instance_id: String,
     pub port: u16,
@@ -124,6 +144,7 @@ pub struct AppState {
     pub meta_path: PathBuf,
     pub sync_version: AtomicU64,
     pub shared_streams: Mutex<u8>,
+    pub auto_accept: Mutex<bool>,
     pub ip_aliases: Mutex<HashMap<String, String>>,
     pub file_meta: Mutex<HashMap<String, FileMetaEntry>>,
     pub notes: Mutex<Vec<NoteItem>>,
@@ -133,6 +154,7 @@ pub struct AppState {
     pub peers: Mutex<HashMap<String, DiscoveredPeer>>,
     pub scan_state: Mutex<ScanState>,
     pub active_transfers: Mutex<HashMap<String, ActiveTransfer>>,
+    pub pending_requests: Mutex<HashMap<String, PendingTransferRequest>>,
     pub last_transfer_bcast: Mutex<Instant>,
     pub chunk_sessions: Mutex<HashMap<String, ChunkUploadSession>>,
     pub downloaded_update_path: Mutex<Option<PathBuf>>,
@@ -381,6 +403,7 @@ impl AppState {
         let mut file_meta: HashMap<String, FileMetaEntry> = HashMap::new();
         let mut ip_aliases: HashMap<String, String> = HashMap::new();
         let mut shared_streams: u8 = 1;
+        let mut auto_accept: bool = false;
 
         if let Ok(raw) = fs::read_to_string(&meta_path) {
             if let Ok(val) = serde_json::from_str::<Value>(&raw) {
@@ -391,6 +414,13 @@ impl AppState {
                         .and_then(|x| x.as_u64())
                     {
                         shared_streams = (s as u8).clamp(1, 8);
+                    }
+                    if let Some(aa) = obj
+                        .get("__settings")
+                        .and_then(|x| x.get("autoAccept"))
+                        .and_then(|x| x.as_bool())
+                    {
+                        auto_accept = aa;
                     }
                     if let Some(aliases) = obj.get("__aliases").and_then(|x| x.as_object()) {
                         for (k, v) in aliases {
@@ -419,6 +449,7 @@ impl AppState {
             meta_path,
             sync_version: AtomicU64::new(1),
             shared_streams: Mutex::new(shared_streams),
+            auto_accept: Mutex::new(auto_accept),
             ip_aliases: Mutex::new(ip_aliases),
             file_meta: Mutex::new(file_meta),
             notes: Mutex::new(Vec::new()),
@@ -431,6 +462,7 @@ impl AppState {
                 scanned_at: 0,
             }),
             active_transfers: Mutex::new(HashMap::new()),
+            pending_requests: Mutex::new(HashMap::new()),
             last_transfer_bcast: Mutex::new(Instant::now() - Duration::from_secs(1)),
             chunk_sessions: Mutex::new(HashMap::new()),
             downloaded_update_path: Mutex::new(None),
@@ -501,10 +533,14 @@ impl AppState {
 
     pub fn save_meta(&self) {
         let streams = *self.shared_streams.lock().unwrap();
+        let auto_accept = *self.auto_accept.lock().unwrap();
         let aliases = self.ip_aliases.lock().unwrap().clone();
         let meta = self.file_meta.lock().unwrap();
         let mut root = serde_json::Map::new();
-        root.insert("__settings".into(), json!({ "streams": streams }));
+        root.insert(
+            "__settings".into(),
+            json!({ "streams": streams, "autoAccept": auto_accept }),
+        );
         root.insert("__aliases".into(), json!(aliases));
         for (k, v) in meta.iter() {
             if let Ok(val) = serde_json::to_value(v) {
@@ -855,6 +891,7 @@ async fn api_info(
         .map(|ip| format!("http://{}:{}", ip, state.port))
         .collect();
     let streams = *state.shared_streams.lock().unwrap();
+    let auto_accept = *state.auto_accept.lock().unwrap();
     let is_local = is_local_ip(addr.ip());
     let viewer_ip = if is_local {
         state.host_lan_ip()
@@ -862,12 +899,26 @@ async fn api_info(
         clean_ip(addr.ip())
     };
     let my_alias = state.alias_for_ip(&viewer_ip);
+    let pending_reqs: Vec<PendingTransferRequest> = if is_local {
+        state
+            .pending_requests
+            .lock()
+            .unwrap()
+            .values()
+            .filter(|r| r.status == "pending")
+            .cloned()
+            .collect()
+    } else {
+        Vec::new()
+    };
     Json(json!({
         "device": detect_device(addr.ip(), &headers),
         "viewerIp": viewer_ip,
         "myName": my_alias,
         "appVersion": APP_VERSION,
         "streams": streams,
+        "autoAccept": auto_accept,
+        "pendingRequests": pending_reqs,
         "lanUrls": lan_urls,
         "port": state.port,
         "sharedDir": state.shared_dir.to_string_lossy(),
@@ -892,22 +943,132 @@ async fn api_rename_device(
 }
 
 #[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
 struct SettingsBody {
     streams: Option<u8>,
+    auto_accept: Option<bool>,
 }
 
 async fn api_settings(
     State(state): State<Arc<AppState>>,
     Json(body): Json<SettingsBody>,
 ) -> Json<Value> {
+    let mut changed = false;
     if let Some(s) = body.streams {
         let clamped = s.clamp(1, 8);
         *state.shared_streams.lock().unwrap() = clamped;
-        state.save_meta();
-        state.broadcast("settings_updated", json!({ "streams": clamped }));
+        changed = true;
+    }
+    if let Some(aa) = body.auto_accept {
+        *state.auto_accept.lock().unwrap() = aa;
+        changed = true;
     }
     let streams = *state.shared_streams.lock().unwrap();
-    Json(json!({ "ok": true, "streams": streams }))
+    let auto_accept = *state.auto_accept.lock().unwrap();
+    if changed {
+        state.save_meta();
+        state.broadcast(
+            "settings_updated",
+            json!({ "streams": streams, "autoAccept": auto_accept }),
+        );
+    }
+    Json(json!({ "ok": true, "streams": streams, "autoAccept": auto_accept }))
+}
+
+#[derive(Deserialize)]
+struct TransferRequestBody {
+    files: Vec<TransferFileSummary>,
+}
+
+async fn api_transfer_request(
+    State(state): State<Arc<AppState>>,
+    ConnectInfo(addr): ConnectInfo<SocketAddr>,
+    headers: HeaderMap,
+    Json(body): Json<TransferRequestBody>,
+) -> Json<Value> {
+    let is_local = is_local_ip(addr.ip());
+    let auto_accept = *state.auto_accept.lock().unwrap();
+    let id = Uuid::new_v4().to_string()[..12].to_string();
+    let total_size: u64 = body.files.iter().map(|f| f.size).sum();
+
+    // Host PC or Auto-Accept mode approves immediately
+    if is_local || auto_accept {
+        return Json(json!({ "ok": true, "id": id, "status": "accepted" }));
+    }
+
+    let ip_str = clean_ip(addr.ip());
+    let from_name = state.alias_for_ip(&ip_str);
+    let from_device = detect_device(addr.ip(), &headers).to_string();
+
+    let req_item = PendingTransferRequest {
+        id: id.clone(),
+        from_name,
+        from_ip: ip_str,
+        from_device,
+        files: body.files,
+        total_size,
+        status: "pending".into(),
+        created_at: now_ms(),
+    };
+
+    {
+        let mut map = state.pending_requests.lock().unwrap();
+        let cutoff = now_ms().saturating_sub(120_000);
+        map.retain(|_, r| r.created_at >= cutoff);
+        map.insert(id.clone(), req_item.clone());
+    }
+
+    state.broadcast("transfer_request", json!(req_item));
+    Json(json!({ "ok": true, "id": id, "status": "pending" }))
+}
+
+#[derive(Deserialize)]
+struct TransferRespondBody {
+    id: String,
+    decision: String, // "accepted" | "declined" | "cancelled"
+    #[serde(rename = "alwaysAccept")]
+    always_accept: Option<bool>,
+}
+
+async fn api_transfer_respond(
+    State(state): State<Arc<AppState>>,
+    Json(body): Json<TransferRespondBody>,
+) -> Json<Value> {
+    let decision = match body.decision.as_str() {
+        "accepted" | "declined" | "cancelled" => body.decision.clone(),
+        _ => "declined".to_string(),
+    };
+    if body.always_accept == Some(true) && decision == "accepted" {
+        *state.auto_accept.lock().unwrap() = true;
+        state.save_meta();
+        let streams = *state.shared_streams.lock().unwrap();
+        state.broadcast(
+            "settings_updated",
+            json!({ "streams": streams, "autoAccept": true }),
+        );
+    }
+    if let Some(req) = state.pending_requests.lock().unwrap().get_mut(&body.id) {
+        req.status = decision.clone();
+    }
+    state.broadcast(
+        "transfer_decision",
+        json!({ "id": body.id, "status": decision }),
+    );
+    Json(json!({ "ok": true, "id": body.id, "status": decision }))
+}
+
+async fn api_transfer_status(
+    State(state): State<Arc<AppState>>,
+    AxumPath(id): AxumPath<String>,
+) -> Json<Value> {
+    let status = state
+        .pending_requests
+        .lock()
+        .unwrap()
+        .get(&id)
+        .map(|r| r.status.clone())
+        .unwrap_or_else(|| "declined".into());
+    Json(json!({ "id": id, "status": status }))
 }
 
 #[derive(Deserialize)]
@@ -927,12 +1088,27 @@ async fn api_sync(
     let scope = get_scope(&state, addr.ip(), &headers, q.device_id.as_deref());
     let cur_v = state.sync_version.load(Ordering::SeqCst);
     let streams = *state.shared_streams.lock().unwrap();
+    let auto_accept = *state.auto_accept.lock().unwrap();
     let devices = state.devices_snapshot_json();
+    let pending_reqs: Vec<PendingTransferRequest> = if is_local_ip(addr.ip()) {
+        state
+            .pending_requests
+            .lock()
+            .unwrap()
+            .values()
+            .filter(|r| r.status == "pending")
+            .cloned()
+            .collect()
+    } else {
+        Vec::new()
+    };
     if q.v.unwrap_or(0) == cur_v {
         return Json(json!({
             "changed": false,
             "version": cur_v,
             "streams": streams,
+            "autoAccept": auto_accept,
+            "pendingRequests": pending_reqs,
             "presence": state.presence_json(),
             "transfers": state.transfer_list_json(),
             "devices": devices,
@@ -942,6 +1118,8 @@ async fn api_sync(
         "changed": true,
         "version": cur_v,
         "streams": streams,
+        "autoAccept": auto_accept,
+        "pendingRequests": pending_reqs,
         "files": state.list_files_scoped(&scope),
         "notes": state.list_notes_scoped(&scope),
         "presence": state.presence_json(),
@@ -2337,6 +2515,9 @@ pub async fn start_http_server(shared_dir: PathBuf) -> Result<(u16, Arc<AppState
         .route("/api/qr.svg", get(serve_qr))
         .route("/api/info", get(api_info))
         .route("/api/settings", post(api_settings))
+        .route("/api/transfer/request", post(api_transfer_request))
+        .route("/api/transfer/respond", post(api_transfer_respond))
+        .route("/api/transfer/status/:id", get(api_transfer_status))
         .route("/api/sync", get(api_sync))
         .route("/api/events", get(api_events))
         .route("/api/files", get(api_list_files))

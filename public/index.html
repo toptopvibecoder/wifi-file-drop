@@ -23,57 +23,62 @@
   <style>
     :root {
       --bg: #ffffff;
-      --sidebar-bg: #fafafa;
       --surface: #ffffff;
-      --surface-subtle: #f5f5f7;
-      --hover: #efefef;
-      --border: #e5e5e5;
-      --border-strong: #d4d4d4;
+      --surface-2: #f5f5f7;
+      --surface-3: #ebebef;
+      --border: #e5e5ea;
+      --border-strong: #d1d1d6;
       --text: #000000;
-      --text-muted: #666666;
+      --text-2: #3a3a3c;
+      --text-muted: #6e6e73;
 
       --accent: #14aff5;
-      --accent-hover: #0d99d8;
-      --accent-soft: #f0f9ff;
+      --accent-hover: #0a9be0;
+      --accent-soft: #eef9ff;
       --accent-text: #0284c7;
 
-      --danger: #dc2626;
-      --danger-soft: #fef2f2;
-      --success: #16a34a;
-      --success-soft: #f0fdf4;
+      --danger: #ff3b30;
+      --danger-soft: #fff2f1;
+      --success: #28cd41;
+      --success-text: #15803d;
+      --success-soft: #effdf3;
       --success-border: #bbf7d0;
+
+      --spring: cubic-bezier(0.22, 1, 0.36, 1);
+      --radius: 14px;
     }
 
     [data-theme="dark"] {
       --bg: #000000;
-      --sidebar-bg: #000000;
       --surface: #0a0a0a;
-      --surface-subtle: #141414;
-      --hover: #1c1c1c;
-      --border: #222222;
-      --border-strong: #333333;
+      --surface-2: #141414;
+      --surface-3: #1f1f1f;
+      --border: #1f1f1f;
+      --border-strong: #2e2e2e;
       --text: #ffffff;
+      --text-2: #e5e5ea;
       --text-muted: #8e8e93;
 
       --accent: #14aff5;
       --accent-hover: #2ebbf8;
-      --accent-soft: #071b26;
+      --accent-soft: #061b26;
       --accent-text: #38bdf8;
 
-      --danger: #f87171;
-      --danger-soft: #1f0a0a;
-      --success: #4ade80;
-      --success-soft: #061b0e;
+      --danger: #ff453a;
+      --danger-soft: #260c0b;
+      --success: #30d158;
+      --success-text: #4ade80;
+      --success-soft: #071e0f;
       --success-border: #14532d;
     }
 
-    * { box-sizing: border-box; }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
     html, body {
       margin: 0;
       padding: 0;
-      height: 100%;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, system-ui, sans-serif;
+      min-height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, system-ui, sans-serif;
       background: var(--bg);
       color: var(--text);
       line-height: 1.45;
@@ -83,36 +88,25 @@
     .hidden { display: none !important; }
     .nums { font-variant-numeric: tabular-nums; }
 
-    /* Shell */
-    .shell {
-      display: flex;
-      min-height: 100dvh;
-      height: 100%;
-    }
-
-    /* Sidebar (Desktop) */
-    .sidebar {
-      width: 240px;
-      flex-shrink: 0;
-      background: var(--sidebar-bg);
-      border-right: 1px solid var(--border);
-      display: flex;
-      flex-direction: column;
-      padding: 20px 12px 16px;
-      user-select: none;
-    }
-
-    .sidebar-brand {
-      display: flex;
+    /* Top Navigation Bar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 20px;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
       align-items: center;
-      justify-content: space-between;
-      padding: 0 8px 20px;
+      gap: 12px;
     }
 
-    .brand-left {
+    .brand {
       display: flex;
       align-items: center;
       gap: 10px;
+      min-width: 0;
     }
 
     .brand-icon {
@@ -126,262 +120,197 @@
     }
     .brand-icon img { width: 100%; height: 100%; display: block; }
 
-    .brand-name {
-      color: var(--text);
-      font-size: 1rem;
+    .brand-title {
+      font-size: 0.96rem;
       font-weight: 700;
-      letter-spacing: -0.025em;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
     }
 
-    .nav-list {
-      display: flex;
-      flex-direction: column;
+    .me-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 120ms ease, color 120ms ease, transform 80ms ease;
+    }
+    .me-chip:hover { color: var(--text); background: var(--surface-3); }
+    .me-chip:active { transform: scale(0.96); }
+
+    /* Apple Segmented Control */
+    .segmented {
+      display: inline-flex;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 3px;
       gap: 2px;
     }
 
-    .nav-item {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      width: 100%;
+    .seg-btn {
       border: none;
       background: transparent;
       color: var(--text-muted);
       font-family: inherit;
-      font-size: 0.875rem;
-      font-weight: 500;
-      padding: 9px 12px;
-      border-radius: 8px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      padding: 6px 14px;
+      border-radius: 7px;
       cursor: pointer;
-      text-align: left;
-      transition: background-color 120ms ease, color 120ms ease, transform 80ms ease;
-    }
-
-    .nav-item:hover {
-      background: var(--hover);
-      color: var(--text);
-    }
-
-    .nav-item:active {
-      transform: scale(0.98);
-    }
-
-    .nav-item.active {
-      background: var(--accent);
-      color: #ffffff;
-      font-weight: 600;
-    }
-
-    .nav-left {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .nav-count {
-      font-size: 0.72rem;
-      font-weight: 600;
-      padding: 1px 7px;
-      border-radius: 999px;
-      background: var(--surface-subtle);
-      color: var(--text-muted);
-      font-variant-numeric: tabular-nums;
-    }
-
-    .nav-item.active .nav-count {
-      background: rgba(255, 255, 255, 0.22);
-      color: #ffffff;
-    }
-
-    .sidebar-divider {
-      height: 1px;
-      background: var(--border);
-      margin: 16px 8px;
-    }
-
-    .sidebar-footer {
-      margin-top: auto;
-      padding: 0 4px;
-    }
-
-    .qr-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 12px;
-      text-align: center;
-    }
-
-    .qr-frame {
-      width: 128px;
-      height: 128px;
-      margin: 0 auto 10px;
-      background: #ffffff;
-      border-radius: 8px;
-      padding: 5px;
-      cursor: pointer;
-      transition: transform 120ms ease;
-    }
-    .qr-frame:active { transform: scale(0.97); }
-    .qr-frame img {
-      width: 100%;
-      height: 100%;
-      display: block;
-      image-rendering: pixelated;
-    }
-
-    .qr-title {
-      color: var(--text);
-      font-size: 0.78rem;
-      font-weight: 600;
-      margin-bottom: 2px;
-    }
-
-    .qr-url {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 0.72rem;
-      color: var(--accent-text);
-      word-break: break-all;
-      margin-bottom: 10px;
-    }
-
-    .qr-btn-row {
-      display: flex;
-      gap: 6px;
-    }
-
-    .sidebar-mini-btn {
-      flex: 1;
-      border: 1px solid var(--border-strong);
-      background: var(--surface-subtle);
-      color: var(--text);
-      font-family: inherit;
-      font-size: 0.74rem;
-      font-weight: 600;
-      padding: 5px 6px;
-      border-radius: 6px;
-      cursor: pointer;
-      transition: background-color 120ms ease, transform 80ms ease;
-    }
-    .sidebar-mini-btn:hover { background: var(--hover); }
-    .sidebar-mini-btn:active { transform: scale(0.97); }
-
-    .sidebar-meta {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-top: 12px;
-      padding: 0 4px;
-      font-size: 0.74rem;
-      color: var(--text-muted);
-    }
-
-    .status-inline {
       display: inline-flex;
       align-items: center;
       gap: 6px;
+      transition: background-color 140ms var(--spring), color 140ms ease, transform 80ms ease;
+    }
+    .seg-btn:hover { color: var(--text); }
+    .seg-btn:active { transform: scale(0.97); }
+    .seg-btn.active {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+    }
+    [data-theme="dark"] .seg-btn.active {
+      background: var(--surface-3);
+      box-shadow: none;
     }
 
-    .status-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: var(--text-muted);
-    }
-    .status-dot.online { background: var(--success); }
-
-    .update-link {
-      border: none;
-      background: transparent;
+    .seg-count {
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 0 6px;
+      height: 17px;
+      line-height: 17px;
+      border-radius: 999px;
+      background: var(--surface-3);
       color: var(--text-muted);
-      font-family: inherit;
-      font-size: 0.74rem;
-      font-weight: 500;
-      cursor: pointer;
-      padding: 2px 4px;
-      border-radius: 4px;
+      font-variant-numeric: tabular-nums;
     }
-    .update-link:hover { color: var(--accent); }
+    .seg-btn.active .seg-count {
+      background: var(--accent-soft);
+      color: var(--accent-text);
+    }
 
-    /* Mobile Header */
-    .mobile-header {
-      display: none;
-      background: var(--bg);
-      border-bottom: 1px solid var(--border);
-      padding: 12px 16px;
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 6px;
+      position: relative;
+    }
+
+    .icon-btn {
+      height: 32px;
+      padding: 0 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.8rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: background-color 120ms ease, transform 80ms ease;
+    }
+    .icon-btn.sq { width: 32px; padding: 0; }
+    .icon-btn:hover { background: var(--surface-3); }
+    .icon-btn:active { transform: scale(0.95); }
+
+    /* Settings Popover */
+    .popover {
+      position: absolute;
+      top: 42px;
+      right: 0;
+      width: 280px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 14px;
+      padding: 14px;
+      z-index: 60;
+      transform-origin: top right;
+      animation: popIn 180ms var(--spring);
+    }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.94) translateY(-6px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .pop-row {
+      display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-    }
-
-    .mobile-tabs {
-      display: none;
-      background: var(--bg);
+      padding: 9px 0;
       border-bottom: 1px solid var(--border);
-      padding: 8px 12px;
-      gap: 6px;
-    }
-
-    .mobile-tab {
-      flex: 1;
-      border: 1px solid transparent;
-      background: var(--surface-subtle);
-      color: var(--text-muted);
-      font-family: inherit;
       font-size: 0.84rem;
-      font-weight: 600;
-      padding: 8px 6px;
-      border-radius: 8px;
+    }
+    .pop-row:last-child { border-bottom: none; padding-bottom: 0; }
+    .pop-row:first-child { padding-top: 0; }
+    .pop-label { font-weight: 600; color: var(--text); }
+    .pop-sub { font-size: 0.72rem; color: var(--text-muted); margin-top: 1px; }
+
+    /* Apple Toggle Switch */
+    .switch {
+      position: relative;
+      width: 40px;
+      height: 24px;
+      flex-shrink: 0;
+    }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute;
+      inset: 0;
+      background: var(--border-strong);
+      border-radius: 999px;
       cursor: pointer;
-      transition: background-color 120ms ease, color 120ms ease, transform 80ms ease;
+      transition: background-color 180ms var(--spring);
     }
-    .mobile-tab:active { transform: scale(0.97); }
-    .mobile-tab.active {
-      background: var(--accent);
-      color: #ffffff;
+    .slider::before {
+      content: "";
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      left: 3px;
+      top: 3px;
+      border-radius: 50%;
+      background: #ffffff;
+      transition: transform 180ms var(--spring);
     }
+    .switch input:checked + .slider { background: var(--accent); }
+    .switch input:checked + .slider::before { transform: translateX(16px); }
 
-    /* Main Canvas */
-    .main {
-      flex: 1;
-      min-width: 0;
-      background: var(--bg);
-      display: flex;
-      flex-direction: column;
-      overflow-y: auto;
-    }
-
-    .main-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 20px 28px 14px;
-      border-bottom: 1px solid var(--border);
-      flex-wrap: wrap;
-    }
-
-    .page-title {
-      margin: 0;
-      font-size: 1.25rem;
-      font-weight: 700;
-      letter-spacing: -0.025em;
+    .pop-select {
+      border: 1px solid var(--border-strong);
+      background: var(--surface-2);
       color: var(--text);
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 600;
+      padding: 4px 8px;
+      border-radius: 7px;
+      outline: none;
+      cursor: pointer;
     }
+    [data-theme="dark"] .pop-select option { background: #0a0a0a; color: #ffffff; }
 
-    .header-actions {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .main-body {
-      flex: 1;
-      padding: 20px 28px 36px;
-      display: flex;
-      flex-direction: column;
+    /* Main Centered Container */
+    .container {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 20px 20px 56px;
     }
 
     /* Buttons */
@@ -390,228 +319,351 @@
       align-items: center;
       justify-content: center;
       gap: 6px;
-      padding: 8px 15px;
-      border-radius: 8px;
+      padding: 9px 16px;
+      border-radius: 10px;
       border: 1px solid transparent;
       font-family: inherit;
-      font-size: 0.84rem;
+      font-size: 0.86rem;
       font-weight: 600;
       cursor: pointer;
-      transition: background-color 120ms ease, border-color 120ms ease, transform 80ms ease;
       text-decoration: none;
       white-space: nowrap;
+      transition: background-color 120ms ease, border-color 120ms ease, transform 80ms ease;
     }
     .btn:active:not(:disabled) { transform: scale(0.97); }
     .btn:disabled { opacity: 0.5; cursor: not-allowed; }
-
     .btn-primary { background: var(--accent); color: #ffffff; }
     .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
-
-    .btn-outline { background: transparent; border-color: var(--border-strong); color: var(--text); }
-    .btn-outline:hover:not(:disabled) { background: var(--hover); }
-
-    .btn-ghost { background: var(--surface-subtle); border-color: var(--border); color: var(--text); }
-    .btn-ghost:hover:not(:disabled) { background: var(--hover); }
-
-    .btn-danger-ghost { background: transparent; color: var(--danger); padding: 6px 10px; font-size: 0.82rem; }
+    .btn-secondary { background: var(--surface-2); border-color: var(--border); color: var(--text); }
+    .btn-secondary:hover:not(:disabled) { background: var(--surface-3); }
+    .btn-danger-ghost { background: transparent; color: var(--danger); padding: 6px 10px; font-size: 0.8rem; }
     .btn-danger-ghost:hover { background: var(--danger-soft); }
-
-    .btn-sm { padding: 6px 12px; font-size: 0.8rem; }
-
-    .theme-btn {
-      width: 30px;
-      height: 30px;
-      border-radius: 7px;
-      border: 1px solid var(--border);
-      background: var(--surface-subtle);
-      color: var(--text);
-      display: grid;
-      place-items: center;
-      cursor: pointer;
-      transition: background-color 120ms ease, transform 80ms ease;
-      flex-shrink: 0;
-    }
-    .theme-btn:hover { background: var(--hover); }
-    .theme-btn:active { transform: scale(0.94); }
-
-    .stream-picker {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 0.78rem;
-      font-weight: 600;
-      color: var(--text-muted);
-      background: var(--surface-subtle);
-      border: 1px solid var(--border);
-      padding: 5px 10px;
-      border-radius: 8px;
-    }
-    .stream-picker select {
-      border: none;
-      background: transparent;
-      color: var(--text);
-      font-size: 0.8rem;
-      font-weight: 700;
-      cursor: pointer;
-      outline: none;
-    }
-    [data-theme="dark"] .stream-picker select option {
-      background: #0a0a0a;
-      color: #ffffff;
-    }
+    .btn-sm { padding: 6px 12px; font-size: 0.8rem; border-radius: 8px; }
 
     /* Banners */
-    .result-banner,
-    .update-banner {
-      border-radius: 10px;
-      padding: 10px 14px;
-      margin-bottom: 16px;
+    .banner {
+      border-radius: 12px;
+      padding: 11px 14px;
+      margin-bottom: 14px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
       font-size: 0.84rem;
       font-weight: 600;
+      animation: slideDown 220ms var(--spring);
+    }
+    .banner-update { background: var(--accent-soft); border: 1px solid var(--accent); color: var(--text); }
+    .banner-result { background: var(--success-soft); border: 1px solid var(--success-border); color: var(--success-text); }
+
+    @keyframes slideDown {
+      from { opacity: 0; transform: translateY(-8px); }
+      to { opacity: 1; transform: translateY(0); }
     }
 
-    .result-banner {
-      background: var(--success-soft);
-      border: 1px solid var(--success-border);
-      color: var(--success);
+    /* Nearby Devices Strip */
+    .devices-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
     }
 
-    .update-banner {
-      background: var(--accent-soft);
-      border: 1px solid var(--accent);
+    .devices-pills {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .peer-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 0.8rem;
+      font-weight: 600;
       color: var(--text);
+      cursor: pointer;
+      transition: background-color 120ms ease, border-color 120ms ease, transform 80ms ease;
+    }
+    .peer-pill:hover { background: var(--surface-3); border-color: var(--border-strong); }
+    .peer-pill:active { transform: scale(0.97); }
+    .peer-pill .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--success);
+    }
+    .peer-pill .sub {
+      color: var(--text-muted);
+      font-weight: 500;
+      font-size: 0.74rem;
+    }
+    .peer-empty {
+      font-size: 0.82rem;
+      color: var(--text-muted);
     }
 
-    /* Dropzone */
+    /* AirDrop Incoming Accept Card */
+    .accept-card {
+      background: var(--surface);
+      border: 1.5px solid var(--accent);
+      border-radius: 16px;
+      padding: 16px 18px;
+      margin-bottom: 16px;
+      animation: cardSpring 260ms var(--spring);
+    }
+
+    @keyframes cardSpring {
+      from { opacity: 0; transform: scale(0.96) translateY(-10px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .accept-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .accept-title {
+      font-size: 0.96rem;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+    }
+    .accept-sub {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+    .accept-files {
+      background: var(--surface-2);
+      border-radius: 10px;
+      padding: 8px 12px;
+      margin-bottom: 14px;
+      font-size: 0.82rem;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      max-height: 120px;
+      overflow-y: auto;
+    }
+    .accept-file-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .accept-file-name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-weight: 500;
+    }
+    .accept-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .accept-btns {
+      display: flex;
+      gap: 8px;
+      margin-left: auto;
+    }
+
+    /* Waiting Card (on Sender while waiting for Accept) */
+    .waiting-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      animation: slideDown 200ms var(--spring);
+    }
+    .pulse-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--accent);
+      animation: pulse 1.2s ease-in-out infinite;
+      flex-shrink: 0;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.35; transform: scale(0.8); }
+    }
+
+    /* Hero Dropzone + Inline QR when no phone connected */
+    .send-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+    .send-grid.with-qr {
+      grid-template-columns: 1fr 220px;
+    }
+
     .dropzone {
-      background: var(--surface-subtle);
+      background: var(--surface-2);
       border: 1.5px dashed var(--border-strong);
-      border-radius: 12px;
-      padding: 44px 24px;
+      border-radius: 16px;
+      padding: 40px 24px;
       text-align: center;
       cursor: pointer;
-      transition: border-color 120ms ease, background-color 120ms ease;
-      margin-bottom: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: border-color 140ms ease, background-color 140ms ease, transform 80ms ease;
+    }
+    .dropzone:hover, .dropzone.dragover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .dropzone:active { transform: scale(0.992); }
+    .dropzone-icon { color: var(--accent); margin-bottom: 10px; }
+    .dropzone-title {
+      font-size: 1rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin: 0 0 4px;
+    }
+    .dropzone-sub {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin: 0 0 16px;
+    }
+
+    .inline-qr {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      text-align: center;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
     }
-
-    .dropzone.compact { padding: 24px 20px; }
-
-    .dropzone:hover, .dropzone.dragover {
-      border-color: var(--accent);
-      background: var(--accent-soft);
+    .qr-box {
+      width: 132px;
+      height: 132px;
+      background: #ffffff;
+      border-radius: 10px;
+      padding: 6px;
+      margin-bottom: 10px;
+      cursor: pointer;
+      transition: transform 120ms ease;
+    }
+    .qr-box:active { transform: scale(0.96); }
+    .qr-box img { width: 100%; height: 100%; display: block; image-rendering: pixelated; }
+    .qr-label { font-size: 0.8rem; font-weight: 700; margin-bottom: 2px; }
+    .qr-url {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.72rem;
+      color: var(--accent-text);
+      word-break: break-all;
+      margin-bottom: 8px;
     }
 
-    .dropzone-icon {
-      margin-bottom: 12px;
-      color: var(--accent);
+    /* Quick Text / Paste Row */
+    .quick-note-bar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 18px;
     }
-
-    .dropzone-title {
-      font-size: 0.94rem;
-      font-weight: 600;
+    .quick-input {
+      flex: 1;
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
       color: var(--text);
-      margin: 0 0 12px;
+      font-family: inherit;
+      font-size: 0.88rem;
+      outline: none;
+      transition: border-color 140ms ease, background-color 140ms ease;
+    }
+    .quick-input:focus {
+      border-color: var(--accent);
+      background: var(--surface);
     }
 
-    /* Transfer Progress */
+    /* Transfer Progress Queue */
     .queue-list {
       display: flex;
       flex-direction: column;
       gap: 8px;
       margin-bottom: 16px;
     }
-
     .queue-item {
-      background: var(--surface-subtle);
+      background: var(--surface-2);
       border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px 14px;
+      border-radius: 12px;
+      padding: 11px 14px;
+      animation: slideDown 180ms var(--spring);
     }
-
     .queue-top {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      margin-bottom: 7px;
+      margin-bottom: 8px;
       font-size: 0.84rem;
     }
-
     .queue-name {
       font-weight: 600;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
-
+    .queue-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
     .queue-meta {
       color: var(--text-muted);
       font-size: 0.78rem;
-      flex-shrink: 0;
       font-variant-numeric: tabular-nums;
     }
-
     .progress-track {
       height: 5px;
       background: var(--border);
       border-radius: 999px;
       overflow: hidden;
     }
-
     .progress-fill {
       height: 100%;
       width: 0%;
       background: var(--accent);
-      transition: width 80ms linear;
+      transition: width 90ms linear, background-color 180ms ease;
     }
 
     /* List Cards */
-    .filter-bar {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      padding: 10px 16px;
-      border-bottom: 1px solid var(--border);
-      overflow-x: auto;
-    }
-
-    .filter-pill {
-      border: 1px solid var(--border);
-      background: var(--surface-subtle);
-      color: var(--text-muted);
-      font-family: inherit;
-      font-size: 0.76rem;
-      font-weight: 600;
-      padding: 4px 10px;
-      border-radius: 999px;
-      cursor: pointer;
-      white-space: nowrap;
-      transition: background-color 120ms ease, color 120ms ease;
-    }
-    .filter-pill:hover { color: var(--text); }
-    .filter-pill.active {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: #ffffff;
-    }
-
-    .list-card {
+    .card {
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 12px;
+      border-radius: 14px;
       overflow: hidden;
       margin-bottom: 16px;
     }
-
-    .list-header {
+    .card-header {
       padding: 12px 16px;
       border-bottom: 1px solid var(--border);
       display: flex;
@@ -620,22 +672,44 @@
       gap: 10px;
       flex-wrap: wrap;
     }
+    .card-title { font-size: 0.86rem; font-weight: 700; }
 
-    .list-title {
-      font-size: 0.86rem;
-      font-weight: 700;
-      color: var(--text);
+    .filter-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--border);
+      overflow-x: auto;
+    }
+    .filter-pill {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 120ms ease, color 120ms ease;
+    }
+    .filter-pill.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
     }
 
     .search-input {
       padding: 6px 11px;
       font-size: 0.82rem;
-      border: 1px solid var(--border-strong);
+      border: 1px solid var(--border);
       border-radius: 8px;
-      outline: none;
-      min-width: 180px;
-      background: var(--surface-subtle);
+      background: var(--surface-2);
       color: var(--text);
+      outline: none;
+      min-width: 170px;
     }
     .search-input:focus { border-color: var(--accent); background: var(--surface); }
 
@@ -644,12 +718,12 @@
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      padding: 11px 16px;
+      padding: 12px 16px;
       border-bottom: 1px solid var(--border);
       transition: background-color 100ms ease;
     }
     .item-row:last-child { border-bottom: none; }
-    .item-row:hover { background: var(--surface-subtle); }
+    .item-row:hover { background: var(--surface-2); }
 
     .item-left {
       display: flex;
@@ -658,22 +732,20 @@
       min-width: 0;
       flex: 1;
     }
-
     .ext-badge {
       width: 36px;
       height: 36px;
-      border-radius: 8px;
-      background: var(--surface-subtle);
+      border-radius: 9px;
+      background: var(--surface-2);
       border: 1px solid var(--border);
       color: var(--text-muted);
-      font-size: 0.66rem;
+      font-size: 0.65rem;
       font-weight: 700;
       text-transform: uppercase;
       display: grid;
       place-items: center;
       flex-shrink: 0;
     }
-
     .item-info { min-width: 0; flex: 1; }
     .item-name {
       font-size: 0.88rem;
@@ -688,7 +760,6 @@
       margin-top: 2px;
       font-variant-numeric: tabular-nums;
     }
-
     .item-actions {
       display: flex;
       align-items: center;
@@ -696,91 +767,97 @@
       flex-shrink: 0;
     }
 
-    .device-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      font-size: 0.74rem;
-      font-weight: 600;
-      padding: 3px 9px;
-      border-radius: 999px;
-      background: var(--surface-subtle);
-      color: var(--text-muted);
-      border: 1px solid var(--border);
+    .note-text {
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-size: 0.9rem;
+      margin: 0 0 4px;
     }
-    .device-badge.online {
-      background: var(--success-soft);
-      color: var(--success);
-      border-color: var(--success-border);
-    }
-    .device-badge.peer {
-      background: var(--accent-soft);
-      color: var(--accent-text);
-      border-color: var(--accent);
-    }
+    .note-text a { color: var(--accent-text); }
 
     .empty-state {
-      padding: 32px 20px;
+      padding: 36px 20px;
       text-align: center;
       color: var(--text-muted);
       font-size: 0.86rem;
     }
 
-    /* Notes Composer */
-    .note-composer {
-      background: var(--surface-subtle);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px;
-      margin-bottom: 16px;
+    /* Full-Window Drag Overlay */
+    .drag-overlay {
+      position: fixed;
+      inset: 14px;
+      z-index: 200;
+      background: var(--accent-soft);
+      border: 2px dashed var(--accent);
+      border-radius: 18px;
+      display: grid;
+      place-items: center;
+      pointer-events: none;
+      animation: popIn 140ms var(--spring);
+    }
+    .drag-overlay-text {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--accent-text);
+      letter-spacing: -0.02em;
     }
 
-    .note-composer textarea {
-      width: 100%;
-      min-height: 84px;
-      padding: 10px 12px;
-      font-family: inherit;
-      font-size: 0.9rem;
-      border: 1px solid var(--border-strong);
-      border-radius: 8px;
-      background: var(--surface);
-      color: var(--text);
-      resize: vertical;
-      outline: none;
-      margin-bottom: 10px;
-    }
-    .note-composer textarea:focus { border-color: var(--accent); }
-
-    .note-text {
-      white-space: pre-wrap;
-      word-break: break-word;
-      font-size: 0.88rem;
-      margin: 0 0 4px;
-    }
-    .note-text a { color: var(--accent-text); }
-
-    /* QR Modal */
+    /* Custom Apple-Style Modal Sheet (replaces alert/confirm/prompt) */
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.72);
+      background: rgba(0, 0, 0, 0.65);
       display: grid;
       place-items: center;
       padding: 20px;
       z-index: 1000;
+      animation: fadeIn 140ms ease;
     }
-    .modal-card {
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+    .modal-sheet {
       background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 24px;
-      text-align: center;
-      max-width: 320px;
+      border: 1px solid var(--border-strong);
+      border-radius: 16px;
+      padding: 22px;
+      max-width: 340px;
       width: 100%;
+      text-align: center;
+      animation: popIn 200ms var(--spring);
     }
-    .modal-card img {
-      width: 228px;
-      height: 228px;
+    .modal-sheet h3 {
+      margin: 0 0 6px;
+      font-size: 1rem;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+    }
+    .modal-sheet p {
+      margin: 0 0 16px;
+      font-size: 0.84rem;
+      color: var(--text-muted);
+    }
+    .modal-input {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 9px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-2);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.92rem;
+      outline: none;
+      margin-bottom: 14px;
+    }
+    .modal-input:focus { border-color: var(--accent); background: var(--surface); }
+    .modal-actions {
+      display: flex;
+      gap: 8px;
+    }
+    .modal-actions .btn { flex: 1; }
+
+    .modal-qr img {
+      width: 224px;
+      height: 224px;
       display: block;
       margin: 0 auto 12px;
       background: #ffffff;
@@ -789,392 +866,483 @@
       image-rendering: pixelated;
     }
 
-    /* Toast */
+    /* Toast Pill */
     .toast {
       position: fixed;
-      bottom: 20px;
+      bottom: 22px;
       left: 50%;
-      transform: translateX(-50%);
+      transform: translateX(-50%) translateY(10px);
       background: var(--text);
       color: var(--bg);
-      padding: 8px 16px;
-      border-radius: 8px;
+      padding: 9px 16px;
+      border-radius: 999px;
       font-size: 0.82rem;
       font-weight: 600;
-      z-index: 999;
+      z-index: 1200;
       opacity: 0;
       pointer-events: none;
-      transition: opacity 160ms ease;
+      transition: opacity 180ms ease, transform 200ms var(--spring);
     }
-    .toast.show { opacity: 1; }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
 
-    /* Phone Mode & Narrow Screens */
-    body.is-phone .shell { flex-direction: column; }
-    body.is-phone .sidebar { display: none; }
-    body.is-phone .mobile-header { display: flex; }
-    body.is-phone .mobile-tabs { display: flex; }
-    body.is-phone .main-header { padding: 14px 16px 10px; }
-    body.is-phone .main-body { padding: 14px 16px 32px; }
-    body.is-phone .page-title { font-size: 1.08rem; }
-
-    @media (max-width: 720px) {
-      .shell { flex-direction: column; }
-      .sidebar { display: none; }
-      .mobile-header { display: flex; }
-      .mobile-tabs { display: flex; }
-      .main-header { padding: 14px 16px 10px; }
-      .main-body { padding: 14px 16px 32px; }
+    @media (max-width: 680px) {
+      .topbar {
+        grid-template-columns: 1fr auto;
+        padding: 10px 14px;
+      }
+      .segmented {
+        grid-column: 1 / -1;
+        order: 3;
+        width: 100%;
+      }
+      .seg-btn { flex: 1; justify-content: center; }
+      .send-grid.with-qr { grid-template-columns: 1fr; }
+      .container { padding: 14px 14px 48px; }
       .item-row { flex-direction: column; align-items: stretch; gap: 8px; }
       .item-actions { justify-content: flex-end; }
       .search-input { width: 100%; }
     }
 
     @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after { transition: none !important; }
+      *, *::before, *::after { animation: none !important; transition: none !important; }
     }
   </style>
 </head>
 <body>
 
-  <div class="shell">
-    <!-- SIDEBAR (Desktop) -->
-    <aside class="sidebar">
-      <div class="sidebar-brand">
-        <div class="brand-left">
-          <div class="brand-icon"><img src="/icon-180.png?v=3" alt="" /></div>
-          <span class="brand-name">File Drop</span>
-        </div>
-        <button id="themeToggleBtn" class="theme-btn" type="button" title="Toggle Dark Mode" aria-label="Toggle Dark Mode">
-          <svg id="themeIconSun" class="hidden" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
-          <svg id="themeIconMoon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
-        </button>
-      </div>
-
-      <nav class="nav-list" role="tablist">
-        <button class="nav-item active" data-tab="files" role="tab">
-          <span class="nav-left">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
-            </svg>
-            My Files
-          </span>
-          <span id="filesCount" class="nav-count">0</span>
-        </button>
-
-        <button class="nav-item" data-tab="notes" role="tab">
-          <span class="nav-left">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
-            </svg>
-            Text &amp; Links
-          </span>
-          <span id="notesCount" class="nav-count">0</span>
-        </button>
-
-        <button class="nav-item" data-tab="devices" role="tab">
-          <span class="nav-left">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M5 12.55a11 11 0 0 1 14.08 0"/>
-              <path d="M1.42 9a16 16 0 0 1 21.16 0"/>
-              <path d="M8.53 16.11a6 6 0 0 1 6.95 0"/>
-              <circle cx="12" cy="20" r="1"/>
-            </svg>
-            Wi-Fi Devices
-          </span>
-          <span id="devicesCount" class="nav-count">0</span>
-        </button>
-      </nav>
-
-      <div class="sidebar-divider"></div>
-
-      <div class="sidebar-footer">
-        <div id="qrCard" class="qr-card hidden">
-          <div id="qrBox" class="qr-frame" title="Click to enlarge QR code">
-            <img id="qrImg" alt="Scan on phone" />
-          </div>
-          <div class="qr-title">Scan with Phone</div>
-          <div id="lanUrlText" class="qr-url"></div>
-          <div class="qr-btn-row">
-            <button id="copyLanBtn" type="button" class="sidebar-mini-btn">Copy</button>
-            <button id="enlargeQrBtn" type="button" class="sidebar-mini-btn">Enlarge</button>
-          </div>
-        </div>
-
-        <div class="sidebar-meta">
-          <span class="status-inline">
-            <span id="sidebarDot" class="status-dot"></span>
-            <span id="sidebarPeerText">Waiting</span>
-          </span>
-          <button id="checkUpdateBtn" type="button" class="update-link hidden" title="Check GitHub for updates">Check Updates</button>
-        </div>
-      </div>
-    </aside>
-
-    <!-- MOBILE HEADER (Phone) -->
-    <div class="mobile-header">
-      <div class="brand-left">
-        <div class="brand-icon" style="width:28px;height:28px;"><img src="/icon-180.png?v=3" alt="" /></div>
-        <span class="brand-name">File Drop</span>
-      </div>
-      <div style="display:flex;align-items:center;gap:8px;">
-        <button id="mobileThemeBtn" class="theme-btn" type="button" title="Toggle Dark Mode" aria-label="Toggle Dark Mode">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
-        </button>
-        <span class="device-badge online">Connected</span>
-      </div>
+  <!-- TOP BAR -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon"><img src="/icon-180.png?v=3" alt="" /></div>
+      <span class="brand-title">File Drop</span>
+      <button id="meChip" class="me-chip hidden" type="button" title="Rename this device"></button>
     </div>
 
-    <div class="mobile-tabs">
-      <button class="mobile-tab active" data-tab="files">Files</button>
-      <button class="mobile-tab" data-tab="notes">Text</button>
-      <button class="mobile-tab" data-tab="devices">Devices</button>
+    <div class="segmented" role="tablist">
+      <button class="seg-btn active" data-tab="send" role="tab">Send</button>
+      <button class="seg-btn" data-tab="files" role="tab">Files <span id="filesCount" class="seg-count">0</span></button>
+      <button class="seg-btn" data-tab="notes" role="tab">Notes <span id="notesCount" class="seg-count">0</span></button>
     </div>
 
-    <!-- MAIN CANVAS -->
-    <main class="main">
-      <header class="main-header">
-        <h1 id="pageTitle" class="page-title">My Files</h1>
-        <div class="header-actions">
-          <label class="stream-picker" title="Parallel connections for uploads and downloads">
-            Streams
-            <select id="streamSelect">
-              <option value="1" selected>1</option>
-              <option value="2">2</option>
-              <option value="3">3</option>
-              <option value="4">4</option>
-              <option value="6">6</option>
-              <option value="8">8</option>
-            </select>
+    <div class="topbar-right">
+      <button id="qrBtn" class="icon-btn hidden" type="button" title="Show Phone QR Code">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM20 14v3h-1M14 20h3M20 20h0"/></svg>
+        <span class="qr-btn-label">QR</span>
+      </button>
+      <button id="settingsBtn" class="icon-btn sq" type="button" title="Settings" aria-label="Settings">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      </button>
+      <button id="themeBtn" class="icon-btn sq" type="button" title="Toggle Dark Mode" aria-label="Toggle Dark Mode">
+        <svg id="sunIcon" class="hidden" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+        <svg id="moonIcon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
+
+      <!-- Settings Popover -->
+      <div id="settingsPopover" class="popover hidden">
+        <div class="pop-row" id="askAcceptRow">
+          <div>
+            <div class="pop-label">Ask before receiving</div>
+            <div class="pop-sub">Show Accept / Decline card</div>
+          </div>
+          <label class="switch">
+            <input id="askAcceptToggle" type="checkbox" checked />
+            <span class="slider"></span>
           </label>
-          <button id="openFolderBtn" class="btn btn-ghost btn-sm hidden">Open Folder</button>
-          <button id="topUploadBtn" class="btn btn-primary btn-sm">Send Files</button>
-          <button id="stopServerBtn" class="btn btn-ghost btn-sm hidden">Stop</button>
-        </div>
-      </header>
-
-      <div class="main-body">
-        <div id="updateBanner" class="update-banner hidden">
-          <span id="updateBannerText">Update available</span>
-          <button id="installUpdateBtn" type="button" class="btn btn-primary btn-sm hidden">Restart &amp; Update</button>
         </div>
 
-        <div id="resultBanner" class="result-banner hidden">
-          <span id="resultBannerText" class="nums"></span>
-          <button id="closeResultBtn" type="button" style="border:none;background:transparent;color:inherit;font-size:1.1rem;cursor:pointer;line-height:1;">×</button>
+        <div class="pop-row">
+          <div>
+            <div class="pop-label">Transfer streams</div>
+            <div class="pop-sub">Synced across devices</div>
+          </div>
+          <select id="streamSelect" class="pop-select">
+            <option value="1" selected>1 (Fast)</option>
+            <option value="2">2</option>
+            <option value="3">3</option>
+            <option value="4">4</option>
+            <option value="6">6</option>
+            <option value="8">8</option>
+          </select>
         </div>
 
-        <input id="fileInput" type="file" multiple class="hidden" />
-
-        <!-- FILES TAB -->
-        <section id="filesTab">
-          <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Upload files">
-            <div class="dropzone-icon" aria-hidden="true">
-              <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-                <polyline points="17 8 12 3 7 8"/>
-                <line x1="12" y1="3" x2="12" y2="15"/>
-              </svg>
-            </div>
-            <p id="dropzoneTitle" class="dropzone-title">Drop files here or browse</p>
-            <button type="button" id="chooseFilesBtn" class="btn btn-outline btn-sm">Browse</button>
+        <div class="pop-row">
+          <div>
+            <div class="pop-label">Feedback chime</div>
+            <div class="pop-sub">Subtle sound on receive</div>
           </div>
+          <label class="switch">
+            <input id="soundToggle" type="checkbox" checked />
+            <span class="slider"></span>
+          </label>
+        </div>
 
-          <div id="incomingQueue" class="queue-list hidden"></div>
-          <div id="uploadQueue" class="queue-list hidden"></div>
+        <div class="pop-row host-only hidden">
+          <div class="pop-label">Downloads folder</div>
+          <button id="openFolderBtn" type="button" class="btn btn-secondary btn-sm">Open</button>
+        </div>
 
-          <div id="filesCard" class="list-card hidden">
-            <div class="list-header">
-              <span class="list-title">Shared Files</span>
-              <input id="searchInput" class="search-input hidden" type="search" placeholder="Search files..." />
-            </div>
-            <div id="deviceFilterBar" class="filter-bar hidden"></div>
-            <div id="filesList"></div>
+        <div class="pop-row host-only hidden">
+          <div>
+            <div class="pop-label">App version</div>
+            <div id="appVersionLabel" class="pop-sub">v2.1.0</div>
           </div>
-        </section>
-
-        <!-- NOTES TAB -->
-        <section id="notesTab" class="hidden">
-          <div class="note-composer">
-            <textarea id="noteInput" placeholder="Paste a link or note to share between devices..."></textarea>
-            <div style="display:flex;justify-content:flex-end;">
-              <button id="sendNoteBtn" class="btn btn-primary btn-sm">Send Text</button>
-            </div>
-          </div>
-
-          <div class="list-card">
-            <div class="list-header">
-              <span class="list-title">Recent Text &amp; Links</span>
-            </div>
-            <div id="notesList"></div>
-          </div>
-        </section>
-
-        <!-- DEVICES TAB -->
-        <section id="devicesTab" class="hidden">
-          <div class="list-card">
-            <div class="list-header">
-              <div>
-                <span class="list-title">Nearby File Drop Devices</span>
-                <div id="scanSubtitle" class="item-meta">Searching Wi-Fi for File Drop apps and open links</div>
-              </div>
-              <button id="scanWifiBtn" class="btn btn-primary btn-sm">Scan Wi-Fi</button>
-            </div>
-            <div id="activeDevicesList"></div>
-          </div>
-        </section>
+          <button id="checkUpdateBtn" type="button" class="btn btn-secondary btn-sm">Check Updates</button>
+        </div>
       </div>
-    </main>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Update Banner -->
+    <div id="updateBanner" class="banner banner-update hidden">
+      <span id="updateBannerText" class="nums">Update available</span>
+      <button id="installUpdateBtn" type="button" class="btn btn-primary btn-sm hidden">Restart &amp; Update</button>
+    </div>
+
+    <!-- Transfer Complete Banner -->
+    <div id="resultBanner" class="banner banner-result hidden">
+      <span id="resultBannerText" class="nums"></span>
+      <button id="closeResultBtn" type="button" style="border:none;background:transparent;color:inherit;font-size:1.1rem;cursor:pointer;line-height:1;">×</button>
+    </div>
+
+    <!-- AirDrop Incoming Request Queue (Host PC) -->
+    <div id="incomingRequestsBox"></div>
+
+    <!-- Waiting for Accept (Phone Sender) -->
+    <div id="waitingRequestBox"></div>
+
+    <input id="fileInput" type="file" multiple class="hidden" />
+
+    <!-- SEND VIEW -->
+    <section id="sendTab">
+      <div class="devices-strip">
+        <div id="devicesPills" class="devices-pills">
+          <span class="peer-empty">Searching nearby Wi-Fi...</span>
+        </div>
+        <button id="scanBtn" type="button" class="btn btn-secondary btn-sm">Scan</button>
+      </div>
+
+      <div id="sendGrid" class="send-grid">
+        <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Send files">
+          <div class="dropzone-icon" aria-hidden="true">
+            <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="17 8 12 3 7 8"/>
+              <line x1="12" y1="3" x2="12" y2="15"/>
+            </svg>
+          </div>
+          <p id="dropzoneTitle" class="dropzone-title">Drop files here to send</p>
+          <p id="dropzoneSub" class="dropzone-sub">Or paste a screenshot (Ctrl+V) · 0 MB internet data</p>
+          <button id="chooseBtn" type="button" class="btn btn-primary btn-sm">Choose Files</button>
+        </div>
+
+        <div id="inlineQrCard" class="inline-qr hidden">
+          <div id="inlineQrBox" class="qr-box" title="Click to enlarge"><img id="inlineQrImg" alt="Scan on phone" /></div>
+          <div class="qr-label">Scan with Phone</div>
+          <div id="inlineQrUrl" class="qr-url"></div>
+          <button id="inlineCopyBtn" type="button" class="btn btn-secondary btn-sm" style="width:100%;">Copy Link</button>
+        </div>
+      </div>
+
+      <form id="quickNoteForm" class="quick-note-bar">
+        <input id="quickNoteInput" class="quick-input" type="text" placeholder="Send a quick link or text..." autocomplete="off" />
+        <button type="submit" class="btn btn-secondary">Send</button>
+      </form>
+
+      <div id="incomingQueue" class="queue-list hidden"></div>
+      <div id="uploadQueue" class="queue-list hidden"></div>
+
+      <!-- Recent 3 files preview right on Send screen for instant access -->
+      <div id="recentCard" class="card hidden">
+        <div class="card-header">
+          <span class="card-title">Recent</span>
+          <button id="viewAllFilesBtn" type="button" class="btn btn-secondary btn-sm">View All</button>
+        </div>
+        <div id="recentList"></div>
+      </div>
+    </section>
+
+    <!-- FILES VIEW -->
+    <section id="filesTab" class="hidden">
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Shared Files</span>
+          <input id="searchInput" class="search-input hidden" type="search" placeholder="Search files..." />
+        </div>
+        <div id="deviceFilterBar" class="filter-bar hidden"></div>
+        <div id="filesList"></div>
+      </div>
+    </section>
+
+    <!-- NOTES VIEW -->
+    <section id="notesTab" class="hidden">
+      <form id="notesForm" class="quick-note-bar">
+        <input id="notesInput" class="quick-input" type="text" placeholder="Paste a link, code, or note..." autocomplete="off" />
+        <button type="submit" class="btn btn-primary">Send</button>
+      </form>
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Shared Text &amp; Links</span>
+        </div>
+        <div id="notesList"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Full-window Drag Overlay -->
+  <div id="dragOverlay" class="drag-overlay hidden">
+    <div class="drag-overlay-text">Drop to send with File Drop</div>
   </div>
 
-  <!-- Enlarged QR Modal -->
+  <!-- QR Modal -->
   <div id="qrModal" class="modal-backdrop hidden">
-    <div class="modal-card">
-      <img id="qrModalImg" alt="Scan on phone" />
-      <div id="qrModalUrl" style="font-family:ui-monospace,Consolas,monospace;font-size:0.86rem;font-weight:600;color:var(--accent-text);margin-bottom:14px;word-break:break-all;"></div>
-      <button id="closeQrModalBtn" class="btn btn-primary btn-sm" style="width:100%;">Close</button>
+    <div class="modal-sheet modal-qr">
+      <h3>Connect Phone</h3>
+      <p>Scan with your iPhone or Android camera on the same Wi-Fi.</p>
+      <img id="modalQrImg" alt="QR Code" />
+      <div id="modalQrUrl" class="qr-url" style="font-size:0.84rem;margin-bottom:14px;"></div>
+      <div class="modal-actions">
+        <button id="modalCopyBtn" type="button" class="btn btn-secondary btn-sm">Copy URL</button>
+        <button id="modalCloseQrBtn" type="button" class="btn btn-primary btn-sm">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Dialog Sheet (Rename / Confirm Delete) -->
+  <div id="dialogModal" class="modal-backdrop hidden">
+    <div class="modal-sheet">
+      <h3 id="dialogTitle"></h3>
+      <p id="dialogDesc"></p>
+      <input id="dialogInput" class="modal-input hidden" type="text" autocomplete="off" />
+      <div class="modal-actions">
+        <button id="dialogCancelBtn" type="button" class="btn btn-secondary btn-sm">Cancel</button>
+        <button id="dialogOkBtn" type="button" class="btn btn-primary btn-sm">Confirm</button>
+      </div>
     </div>
   </div>
 
   <div id="toast" class="toast"></div>
 
   <script>
-    const pageTitle = document.getElementById('pageTitle');
-    const qrCard = document.getElementById('qrCard');
-    const qrBox = document.getElementById('qrBox');
-    const qrImg = document.getElementById('qrImg');
-    const lanUrlText = document.getElementById('lanUrlText');
-    const copyLanBtn = document.getElementById('copyLanBtn');
-    const enlargeQrBtn = document.getElementById('enlargeQrBtn');
-    const qrModal = document.getElementById('qrModal');
-    const qrModalImg = document.getElementById('qrModalImg');
-    const qrModalUrl = document.getElementById('qrModalUrl');
-    const closeQrModalBtn = document.getElementById('closeQrModalBtn');
+    // DOM Refs
+    const meChip = document.getElementById('meChip');
+    const filesCount = document.getElementById('filesCount');
+    const notesCount = document.getElementById('notesCount');
+    const qrBtn = document.getElementById('qrBtn');
+    const settingsBtn = document.getElementById('settingsBtn');
+    const settingsPopover = document.getElementById('settingsPopover');
+    const themeBtn = document.getElementById('themeBtn');
+    const sunIcon = document.getElementById('sunIcon');
+    const moonIcon = document.getElementById('moonIcon');
 
-    const sidebarDot = document.getElementById('sidebarDot');
-    const sidebarPeerText = document.getElementById('sidebarPeerText');
-    const checkUpdateBtn = document.getElementById('checkUpdateBtn');
+    const askAcceptToggle = document.getElementById('askAcceptToggle');
+    const askAcceptRow = document.getElementById('askAcceptRow');
     const streamSelect = document.getElementById('streamSelect');
+    const soundToggle = document.getElementById('soundToggle');
     const openFolderBtn = document.getElementById('openFolderBtn');
-    const topUploadBtn = document.getElementById('topUploadBtn');
-    const stopServerBtn = document.getElementById('stopServerBtn');
-    const resultBanner = document.getElementById('resultBanner');
-    const resultBannerText = document.getElementById('resultBannerText');
-    const closeResultBtn = document.getElementById('closeResultBtn');
+    const checkUpdateBtn = document.getElementById('checkUpdateBtn');
+    const appVersionLabel = document.getElementById('appVersionLabel');
+
     const updateBanner = document.getElementById('updateBanner');
     const updateBannerText = document.getElementById('updateBannerText');
     const installUpdateBtn = document.getElementById('installUpdateBtn');
-    const themeToggleBtn = document.getElementById('themeToggleBtn');
-    const mobileThemeBtn = document.getElementById('mobileThemeBtn');
-    const themeIconSun = document.getElementById('themeIconSun');
-    const themeIconMoon = document.getElementById('themeIconMoon');
+    const resultBanner = document.getElementById('resultBanner');
+    const resultBannerText = document.getElementById('resultBannerText');
+    const closeResultBtn = document.getElementById('closeResultBtn');
 
+    const incomingRequestsBox = document.getElementById('incomingRequestsBox');
+    const waitingRequestBox = document.getElementById('waitingRequestBox');
+    const devicesPills = document.getElementById('devicesPills');
+    const scanBtn = document.getElementById('scanBtn');
+
+    const sendGrid = document.getElementById('sendGrid');
     const dropzone = document.getElementById('dropzone');
     const dropzoneTitle = document.getElementById('dropzoneTitle');
-    const chooseFilesBtn = document.getElementById('chooseFilesBtn');
+    const dropzoneSub = document.getElementById('dropzoneSub');
+    const chooseBtn = document.getElementById('chooseBtn');
     const fileInput = document.getElementById('fileInput');
+    const inlineQrCard = document.getElementById('inlineQrCard');
+    const inlineQrBox = document.getElementById('inlineQrBox');
+    const inlineQrImg = document.getElementById('inlineQrImg');
+    const inlineQrUrl = document.getElementById('inlineQrUrl');
+    const inlineCopyBtn = document.getElementById('inlineCopyBtn');
+
+    const quickNoteForm = document.getElementById('quickNoteForm');
+    const quickNoteInput = document.getElementById('quickNoteInput');
+    const notesForm = document.getElementById('notesForm');
+    const notesInput = document.getElementById('notesInput');
+
     const incomingQueue = document.getElementById('incomingQueue');
     const uploadQueue = document.getElementById('uploadQueue');
-    const filesCard = document.getElementById('filesCard');
+    const recentCard = document.getElementById('recentCard');
+    const recentList = document.getElementById('recentList');
+    const viewAllFilesBtn = document.getElementById('viewAllFilesBtn');
+
+    const searchInput = document.getElementById('searchInput');
     const deviceFilterBar = document.getElementById('deviceFilterBar');
     const filesList = document.getElementById('filesList');
-    const filesCount = document.getElementById('filesCount');
-    const searchInput = document.getElementById('searchInput');
-
-    const noteInput = document.getElementById('noteInput');
-    const sendNoteBtn = document.getElementById('sendNoteBtn');
     const notesList = document.getElementById('notesList');
-    const notesCount = document.getElementById('notesCount');
 
-    const devicesCount = document.getElementById('devicesCount');
-    const scanWifiBtn = document.getElementById('scanWifiBtn');
-    const scanSubtitle = document.getElementById('scanSubtitle');
-    const activeDevicesList = document.getElementById('activeDevicesList');
+    const dragOverlay = document.getElementById('dragOverlay');
+    const qrModal = document.getElementById('qrModal');
+    const modalQrImg = document.getElementById('modalQrImg');
+    const modalQrUrl = document.getElementById('modalQrUrl');
+    const modalCopyBtn = document.getElementById('modalCopyBtn');
+    const modalCloseQrBtn = document.getElementById('modalCloseQrBtn');
 
+    const dialogModal = document.getElementById('dialogModal');
+    const dialogTitle = document.getElementById('dialogTitle');
+    const dialogDesc = document.getElementById('dialogDesc');
+    const dialogInput = document.getElementById('dialogInput');
+    const dialogCancelBtn = document.getElementById('dialogCancelBtn');
+    const dialogOkBtn = document.getElementById('dialogOkBtn');
     const toastEl = document.getElementById('toast');
 
+    // State
     let deviceType = 'laptop';
+    let isHostPc = false;
     let viewerIp = '';
     let myAlias = '';
-    let lastFilesRenderKey = '';
-    let lastDevicesRenderKey = '';
+    let hostAlias = 'Laptop';
+    let autoAccept = false;
+    let soundEnabled = localStorage.getItem('wifidrop_sound') !== '0';
+    soundToggle.checked = soundEnabled;
+    soundToggle.addEventListener('change', () => {
+      soundEnabled = soundToggle.checked;
+      localStorage.setItem('wifidrop_sound', soundEnabled ? '1' : '0');
+    });
+
     const clientId = Math.random().toString(36).slice(2) + Date.now().toString(36);
     let persistentDeviceId = localStorage.getItem('wifidrop_device_id');
     if (!persistentDeviceId) {
       persistentDeviceId = 'dev_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
       localStorage.setItem('wifidrop_device_id', persistentDeviceId);
     }
-    let activeDeviceFilter = 'all';
+
     let syncVersion = 0;
     let allFiles = [];
     let allNotes = [];
-    let devicesSnapshot = null;
+    let pendingRequests = new Map();
+    let activeDeviceFilter = 'all';
+    let lastFilesKey = '';
+    let lastDevicesKey = '';
     let eventSource = null;
     let toastTimer = null;
+    let activeTransferCount = 0;
 
-    // Theme
-    function applyTheme(theme) {
-      const isDark = theme === 'dark';
-      document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
-      themeIconSun.classList.toggle('hidden', !isDark);
-      themeIconMoon.classList.toggle('hidden', isDark);
-      const meta = document.querySelector('meta[name="theme-color"]');
-      if (meta) meta.setAttribute('content', isDark ? '#000000' : '#ffffff');
-      localStorage.setItem('wifidrop_theme', isDark ? 'dark' : 'light');
-    }
-    const savedTheme = localStorage.getItem('wifidrop_theme')
-      || (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-    applyTheme(savedTheme);
-    const toggleTheme = () => applyTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
-    themeToggleBtn.addEventListener('click', toggleTheme);
-    mobileThemeBtn.addEventListener('click', toggleTheme);
-
-    // Uniform Streams (synced between Laptop & Phone via /api/settings)
-    // 1 stream = pure sequential direct streaming (fastest & smoothest on Wi-Fi / iPhone)
-    // 2..8 streams = IDM-style parallel 8 MB chunk streams
     const CHUNK_THRESHOLD = 16 * 1024 * 1024;
     const CHUNK_SIZE = 8 * 1024 * 1024;
     let PARALLEL_STREAMS = parseInt(localStorage.getItem('wifidrop_streams') || '1', 10) || 1;
     streamSelect.value = String(PARALLEL_STREAMS);
-    let activeTransferCount = 0;
-
-    function applyStreams(val, notify = false) {
-      const n = Math.min(8, Math.max(1, parseInt(val, 10) || 6));
-      if (n === PARALLEL_STREAMS && streamSelect.value === String(n)) return;
-      PARALLEL_STREAMS = n;
-      streamSelect.value = String(n);
-      localStorage.setItem('wifidrop_streams', String(n));
-      if (notify) showToast(`Streams synced to ${n}`);
-    }
-
-    streamSelect.addEventListener('change', async () => {
-      const n = parseInt(streamSelect.value, 10) || 6;
-      applyStreams(n, false);
-      showToast(`Set to ${n} parallel ${n === 1 ? 'stream' : 'streams'}`);
-      try {
-        await fetch('/api/settings', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ streams: n }),
-        });
-      } catch (_) {}
-    });
     const MAX_CONCURRENT_SMALL_UPLOADS = 6;
     const MOBILE_BLOB_LIMIT = 250 * 1024 * 1024;
     const pendingSmallUploads = [];
     let activeSmallUploads = 0;
 
-    function fetchWithTimeout(url, opts = {}, timeoutMs = 4000) {
-      const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), timeoutMs);
-      return fetch(url, { ...opts, signal: ctrl.signal }).finally(() => clearTimeout(timer));
+    // Subtle Apple-style Web Audio feedback chime (0 KB audio assets)
+    function playChime(type = 'done') {
+      if (!soundEnabled) return;
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        const ctx = new Ctx();
+        const now = ctx.currentTime;
+        const notes = type === 'request' ? [587.33, 880] : [659.25, 987.77];
+        notes.forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + i * 0.08);
+          gain.gain.setValueAtTime(0.0001, now + i * 0.08);
+          gain.gain.exponentialRampToValueAtTime(0.08, now + i * 0.08 + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.08 + 0.24);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + i * 0.08);
+          osc.stop(now + i * 0.08 + 0.26);
+        });
+        setTimeout(() => { try { ctx.close(); } catch (_) {} }, 500);
+      } catch (_) {}
     }
 
+    // Theme
+    function applyTheme(theme) {
+      const isDark = theme === 'dark';
+      document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+      sunIcon.classList.toggle('hidden', !isDark);
+      moonIcon.classList.toggle('hidden', isDark);
+      const meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.setAttribute('content', isDark ? '#000000' : '#ffffff');
+      localStorage.setItem('wifidrop_theme', isDark ? 'dark' : 'light');
+    }
+    applyTheme(document.documentElement.getAttribute('data-theme') || 'light');
+    themeBtn.addEventListener('click', () => {
+      applyTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+    });
+
+    // Settings Popover
+    settingsBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      settingsPopover.classList.toggle('hidden');
+    });
+    document.addEventListener('click', (e) => {
+      if (!settingsPopover.contains(e.target) && e.target !== settingsBtn) {
+        settingsPopover.classList.add('hidden');
+      }
+    });
+
+    // Custom Apple Dialog (replaces alert / confirm / prompt)
+    let dialogResolver = null;
+    function showDialog({ title, desc = '', inputVal = null, okText = 'Confirm', danger = false }) {
+      return new Promise((resolve) => {
+        dialogResolver = resolve;
+        dialogTitle.textContent = title;
+        dialogDesc.textContent = desc;
+        dialogDesc.classList.toggle('hidden', !desc);
+        if (inputVal !== null) {
+          dialogInput.value = inputVal;
+          dialogInput.classList.remove('hidden');
+        } else {
+          dialogInput.classList.add('hidden');
+        }
+        dialogOkBtn.textContent = okText;
+        dialogOkBtn.style.background = danger ? 'var(--danger)' : '';
+        dialogModal.classList.remove('hidden');
+        if (inputVal !== null) setTimeout(() => { dialogInput.focus(); dialogInput.select(); }, 30);
+      });
+    }
+    function closeDialog(val) {
+      dialogModal.classList.add('hidden');
+      if (dialogResolver) {
+        const fn = dialogResolver;
+        dialogResolver = null;
+        fn(val);
+      }
+    }
+    dialogCancelBtn.addEventListener('click', () => closeDialog(null));
+    dialogOkBtn.addEventListener('click', () => closeDialog(dialogInput.classList.contains('hidden') ? true : dialogInput.value));
+    dialogInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') closeDialog(dialogInput.value);
+      if (e.key === 'Escape') closeDialog(null);
+    });
+    dialogModal.addEventListener('click', (e) => { if (e.target === dialogModal) closeDialog(null); });
+
+    // Helpers
     function detectClientDevice(serverDevice) {
       if (navigator.userAgentData && typeof navigator.userAgentData.mobile === 'boolean') {
         return navigator.userAgentData.mobile ? 'phone' : 'laptop';
       }
       if (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)) return 'phone';
       return serverDevice || 'laptop';
+    }
+
+    function fetchWithTimeout(url, opts = {}, timeoutMs = 4000) {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+      return fetch(url, { ...opts, signal: ctrl.signal }).finally(() => clearTimeout(timer));
     }
 
     function showToast(msg) {
@@ -1191,7 +1359,7 @@
     closeResultBtn.addEventListener('click', () => resultBanner.classList.add('hidden'));
 
     function formatBytes(bytes) {
-      if (bytes === 0) return '0 B';
+      if (!bytes) return '0 B';
       const units = ['B', 'KB', 'MB', 'GB', 'TB'];
       const i = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);
       const val = bytes / Math.pow(1024, i);
@@ -1200,9 +1368,7 @@
 
     function formatDuration(sec) {
       if (sec < 60) return `${sec.toFixed(2)}s`;
-      const m = Math.floor(sec / 60);
-      const s = (sec % 60).toFixed(1);
-      return `${m}m ${s}s`;
+      return `${Math.floor(sec / 60)}m ${(sec % 60).toFixed(1)}s`;
     }
 
     function formatTime(ms) {
@@ -1221,203 +1387,410 @@
 
     function escapeHtml(str) {
       return String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
 
     function linkify(text) {
-      const escaped = escapeHtml(text);
-      return escaped.replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>');
+      return escapeHtml(text).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>');
     }
 
-    async function copyText(text) {
+    async function copyText(text, label = 'Copied') {
       try {
-        if (navigator.clipboard && window.isSecureContext) {
-          await navigator.clipboard.writeText(text);
-        } else {
+        if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(text);
+        else {
           const ta = document.createElement('textarea');
           ta.value = text;
-          ta.style.position = 'fixed';
-          ta.style.opacity = '0';
+          ta.style.cssText = 'position:fixed;opacity:0;';
           document.body.appendChild(ta);
           ta.select();
           document.execCommand('copy');
           ta.remove();
         }
-        showToast('Copied URL');
+        showToast(label);
       } catch (_) {
         showToast('Could not copy');
       }
     }
 
-    const TAB_TITLES = { files: 'My Files', notes: 'Text & Links', devices: 'Wi-Fi Devices' };
-
+    // Tabs
     function switchTab(tab) {
-      document.querySelectorAll('[data-tab]').forEach((el) => {
-        el.classList.toggle('active', el.dataset.tab === tab);
-      });
-      pageTitle.textContent = TAB_TITLES[tab] || 'My Files';
+      document.querySelectorAll('.seg-btn').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
+      document.getElementById('sendTab').classList.toggle('hidden', tab !== 'send');
       document.getElementById('filesTab').classList.toggle('hidden', tab !== 'files');
       document.getElementById('notesTab').classList.toggle('hidden', tab !== 'notes');
-      document.getElementById('devicesTab').classList.toggle('hidden', tab !== 'devices');
-      if (tab === 'devices' && (!devicesSnapshot || !devicesSnapshot.scan || !devicesSnapshot.scan.scannedAt)) {
-        triggerWifiScan();
-      }
     }
+    document.querySelectorAll('.seg-btn').forEach((b) => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+    viewAllFilesBtn.addEventListener('click', () => switchTab('files'));
 
-    document.querySelectorAll('[data-tab]').forEach((btn) => {
-      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
-    });
-
+    // QR Modal
     function openQrModal() { qrModal.classList.remove('hidden'); }
     function closeQrModal() { qrModal.classList.add('hidden'); }
-    qrBox.addEventListener('click', openQrModal);
-    enlargeQrBtn.addEventListener('click', openQrModal);
-    closeQrModalBtn.addEventListener('click', closeQrModal);
+    qrBtn.addEventListener('click', openQrModal);
+    inlineQrBox.addEventListener('click', openQrModal);
+    modalCloseQrBtn.addEventListener('click', closeQrModal);
     qrModal.addEventListener('click', (e) => { if (e.target === qrModal) closeQrModal(); });
-    copyLanBtn.addEventListener('click', () => copyText(lanUrlText.textContent));
+    inlineCopyBtn.addEventListener('click', () => copyText(inlineQrUrl.textContent, 'Link copied'));
+    modalCopyBtn.addEventListener('click', () => copyText(modalQrUrl.textContent, 'Link copied'));
 
-    openFolderBtn.addEventListener('click', async () => {
-      try { await fetch('/api/open-folder', { method: 'POST' }); } catch (_) {}
-    });
+    // Settings Sync
+    function applyStreams(val, notify = false) {
+      const n = Math.min(8, Math.max(1, parseInt(val, 10) || 1));
+      if (n === PARALLEL_STREAMS && streamSelect.value === String(n)) return;
+      PARALLEL_STREAMS = n;
+      streamSelect.value = String(n);
+      localStorage.setItem('wifidrop_streams', String(n));
+      if (notify) showToast(`Streams synced to ${n}`);
+    }
 
-    stopServerBtn.addEventListener('click', async () => {
-      if (!confirm('Stop Wi-Fi File Drop server?')) return;
+    streamSelect.addEventListener('change', async () => {
+      const n = parseInt(streamSelect.value, 10) || 1;
+      applyStreams(n, false);
+      showToast(`Streams set to ${n}`);
       try {
-        await fetch('/api/shutdown', { method: 'POST' });
-        showResultBanner('Server stopped. You can close this tab.');
-        stopServerBtn.disabled = true;
+        await fetch('/api/settings', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ streams: n }),
+        });
       } catch (_) {}
     });
 
+    askAcceptToggle.addEventListener('change', async () => {
+      autoAccept = !askAcceptToggle.checked;
+      showToast(autoAccept ? 'Auto-Accept enabled' : 'Ask before receiving enabled');
+      try {
+        await fetch('/api/settings', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ autoAccept }),
+        });
+      } catch (_) {}
+    });
+
+    openFolderBtn.addEventListener('click', async () => {
+      settingsPopover.classList.add('hidden');
+      try { await fetch('/api/open-folder', { method: 'POST' }); } catch (_) {}
+    });
+
     checkUpdateBtn.addEventListener('click', async () => {
-      const prev = checkUpdateBtn.textContent;
+      checkUpdateBtn.disabled = true;
       checkUpdateBtn.textContent = 'Checking...';
       try {
         const r = await fetch('/api/update/check', { method: 'POST' });
         const d = await r.json();
-        if (d.status === 'dev') showToast('Updates work in the installed desktop app');
-        else if (d.status === 'up-to-date') showToast(`Up to date (v${d.version})`);
-        else if (d.status === 'available') showToast(`Update v${d.version} downloading...`);
-        else if (d.status === 'error') showToast('Could not reach GitHub');
+        if (d.status === 'up-to-date') showToast(`Up to date (v${d.version})`);
+        else if (d.status === 'available') {
+          showToast(`Downloading v${d.version}...`);
+          settingsPopover.classList.add('hidden');
+        } else showToast('Could not reach GitHub');
       } catch (_) {
         showToast('Update check failed');
       } finally {
-        checkUpdateBtn.textContent = prev;
+        checkUpdateBtn.disabled = false;
+        checkUpdateBtn.textContent = 'Check Updates';
       }
     });
 
     installUpdateBtn.addEventListener('click', async () => {
       installUpdateBtn.disabled = true;
-      installUpdateBtn.textContent = 'Restarting...';
+      installUpdateBtn.textContent = 'Updating...';
       try { await fetch('/api/update/install', { method: 'POST' }); } catch (_) {}
     });
 
-    function updatePresence(presence) {
-      if (!presence) return;
-      if (presence.phones > 0) {
-        sidebarDot.classList.add('online');
-        sidebarPeerText.textContent = presence.phones === 1 ? 'Phone connected' : `${presence.phones} phones`;
-      } else {
-        sidebarDot.classList.remove('online');
-        sidebarPeerText.textContent = 'Waiting';
-      }
-    }
-
-    function applyDeviceUI(info) {
-      deviceType = detectClientDevice(info.device);
-      if (info.viewerIp) viewerIp = info.viewerIp;
-      if (info.myName) myAlias = info.myName;
-      if (info.appVersion) checkUpdateBtn.title = `Current version v${info.appVersion} — click to check for updates`;
-      if (deviceType === 'phone') {
-        document.body.classList.add('is-phone');
-        dropzoneTitle.textContent = 'Tap to send files to your laptop';
-        dropzone.classList.add('compact');
-      } else {
-        document.body.classList.remove('is-phone');
-        const phoneUrl = (info.lanUrls && info.lanUrls[0]) || location.origin;
-        const qrSrc = `/api/qr.svg?url=${encodeURIComponent(phoneUrl)}`;
-        lanUrlText.textContent = phoneUrl;
-        qrImg.src = qrSrc;
-        qrModalImg.src = qrSrc;
-        qrModalUrl.textContent = phoneUrl;
-        qrCard.classList.remove('hidden');
-
-        if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') {
-          openFolderBtn.classList.remove('hidden');
-          checkUpdateBtn.classList.remove('hidden');
-          if (!/Electron/i.test(navigator.userAgent) && !location.search.includes('desktop=1')) {
-            stopServerBtn.classList.remove('hidden');
-          }
-        }
-      }
-      updatePresence(info.presence);
-    }
-
-    async function init() {
-      // Paint phone layout immediately so iOS Home Screen PWA never stalls on startup
-      if (detectClientDevice() === 'phone') {
-        document.body.classList.add('is-phone');
-        dropzoneTitle.textContent = 'Tap to send files to your laptop';
-        dropzone.classList.add('compact');
-      }
-
+    // Rename Device (uses custom Apple sheet)
+    async function renameDevicePrompt(ip, currentName) {
+      const next = await showDialog({
+        title: 'Rename Device',
+        desc: `Permanent pseudonym for ${ip}`,
+        inputVal: currentName || '',
+        okText: 'Save',
+      });
+      if (next === null) return;
       try {
-        const [infoRes, syncRes] = await Promise.all([
-          fetchWithTimeout('/api/info', {}, 4000),
-          fetchWithTimeout(`/api/sync?v=0&deviceId=${encodeURIComponent(persistentDeviceId)}`, {}, 4000),
-        ]);
-        const info = await infoRes.json();
-        const syncData = await syncRes.json();
-
-        if (typeof info.streams === 'number') applyStreams(info.streams, false);
-        applyDeviceUI(info);
-        applySyncData(syncData);
-        if (info.devices) renderDevices(info.devices);
+        const res = await fetch('/api/devices/rename', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ip, name: next.trim() }),
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (ip === viewerIp) {
+            myAlias = data.name;
+            meChip.textContent = myAlias;
+          }
+          if (data.devices) {
+            lastDevicesKey = '';
+            renderDevices(data.devices);
+          }
+          showToast(`Renamed to "${data.name}"`);
+        }
       } catch (_) {
-        // Retry quickly if iOS resumed from a stale Home Screen socket
-        setTimeout(init, 1200);
-        return;
+        showToast('Rename failed');
       }
-
-      connectEvents();
-      startBackgroundSync();
     }
 
-    function renderIncomingTransfers(transfers) {
-      const remote = (transfers || []).filter((t) => t.clientId !== clientId);
-      if (remote.length === 0) {
-        incomingQueue.classList.add('hidden');
-        incomingQueue.innerHTML = '';
+    meChip.addEventListener('click', () => {
+      if (viewerIp) renameDevicePrompt(viewerIp, myAlias);
+    });
+
+    // AirDrop Incoming Request Cards (Host PC)
+    function renderPendingRequests() {
+      if (!isHostPc) {
+        incomingRequestsBox.innerHTML = '';
         return;
       }
-      incomingQueue.classList.remove('hidden');
-      incomingQueue.innerHTML = remote
-        .map((t) => {
-          const pct = t.size > 0 ? Math.min(100, Math.round((t.received / t.size) * 100)) : 0;
-          const label = t.from === 'phone' ? 'Receiving from Phone' : 'Receiving from Laptop';
-          const speed = t.speed > 0 ? `${formatBytes(t.speed)}/s` : '...';
-          const sizeText = t.size > 0 ? `${formatBytes(t.received)} / ${formatBytes(t.size)}` : formatBytes(t.received);
+      const list = Array.from(pendingRequests.values()).filter((r) => r.status === 'pending');
+      if (list.length === 0) {
+        incomingRequestsBox.innerHTML = '';
+        return;
+      }
+      incomingRequestsBox.innerHTML = list
+        .map((req) => {
+          const count = req.files.length;
+          const fileRows = req.files
+            .slice(0, 5)
+            .map(
+              (f) => `<div class="accept-file-row"><span class="accept-file-name">${escapeHtml(f.name)}</span><span class="nums" style="color:var(--text-muted);flex-shrink:0;">${formatBytes(f.size)}</span></div>`
+            )
+            .join('');
+          const more = count > 5 ? `<div style="color:var(--text-muted);font-size:0.76rem;">+ ${count - 5} more files</div>` : '';
           return `
-            <div class="queue-item">
-              <div class="queue-top">
-                <span class="queue-name">${label}: ${escapeHtml(t.name)}</span>
-                <span class="queue-meta">${pct}% · ${sizeText} · ${speed}</span>
+            <div class="accept-card" data-req-id="${escapeHtml(req.id)}">
+              <div class="accept-top">
+                <div>
+                  <div class="accept-title">${escapeHtml(req.fromName)} wants to send ${count} ${count === 1 ? 'file' : 'files'}</div>
+                  <div class="accept-sub nums">${formatBytes(req.totalSize)} · ${escapeHtml(req.fromIp)}</div>
+                </div>
               </div>
-              <div class="progress-track"><div class="progress-fill" style="width:${pct}%;background:var(--success);"></div></div>
+              <div class="accept-files">${fileRows}${more}</div>
+              <div class="accept-actions">
+                <button class="btn btn-secondary btn-sm" data-req-always="${escapeHtml(req.id)}">Always Accept</button>
+                <div class="accept-btns">
+                  <button class="btn btn-secondary btn-sm" data-req-decline="${escapeHtml(req.id)}">Decline</button>
+                  <button class="btn btn-primary btn-sm" data-req-accept="${escapeHtml(req.id)}">Accept</button>
+                </div>
+              </div>
             </div>`;
         })
         .join('');
     }
 
+    incomingRequestsBox.addEventListener('click', async (e) => {
+      const acceptBtn = e.target.closest('[data-req-accept]');
+      const alwaysBtn = e.target.closest('[data-req-always]');
+      const declineBtn = e.target.closest('[data-req-decline]');
+      const btn = acceptBtn || alwaysBtn || declineBtn;
+      if (!btn) return;
+      const id = btn.getAttribute(acceptBtn ? 'data-req-accept' : alwaysBtn ? 'data-req-always' : 'data-req-decline');
+      const decision = declineBtn ? 'declined' : 'accepted';
+      const alwaysAccept = Boolean(alwaysBtn);
+
+      pendingRequests.delete(id);
+      renderPendingRequests();
+
+      if (alwaysAccept) {
+        autoAccept = true;
+        askAcceptToggle.checked = false;
+        showToast('Accepted & Auto-Accept enabled');
+      }
+
+      try {
+        await fetch('/api/transfer/respond', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id, decision, alwaysAccept }),
+        });
+      } catch (_) {}
+    });
+
+    // Request Permission Before Phone Uploads (AirDrop flow)
+    const activeDecisionWaiters = new Map();
+
+    async function requestTransferApproval(files) {
+      if (isHostPc || autoAccept) return true;
+
+      const summary = files.map((f) => ({ name: f.name, size: f.size }));
+      const totalSize = files.reduce((acc, f) => acc + f.size, 0);
+      let reqId = null;
+
+      try {
+        const res = await fetch('/api/transfer/request', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ files: summary }),
+        });
+        const data = await res.json();
+        if (!res.ok) return false;
+        if (data.status === 'accepted') return true;
+        reqId = data.id;
+      } catch (_) {
+        showToast('Could not reach PC');
+        return false;
+      }
+
+      return new Promise((resolve) => {
+        let settled = false;
+        const finish = (approved, msg) => {
+          if (settled) return;
+          settled = true;
+          clearInterval(pollTimer);
+          activeDecisionWaiters.delete(reqId);
+          card.remove();
+          if (msg) showToast(msg);
+          resolve(approved);
+        };
+
+        const card = document.createElement('div');
+        card.className = 'waiting-card';
+        card.innerHTML = `
+          <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+            <span class="pulse-dot"></span>
+            <div style="min-width:0;">
+              <div style="font-size:0.86rem;font-weight:600;">Waiting for ${escapeHtml(hostAlias)} to accept...</div>
+              <div class="item-meta">${files.length} ${files.length === 1 ? 'file' : 'files'} · ${formatBytes(totalSize)}</div>
+            </div>
+          </div>
+          <button type="button" class="btn btn-danger-ghost btn-sm">Cancel</button>
+        `;
+        card.querySelector('button').addEventListener('click', () => {
+          fetch('/api/transfer/respond', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id: reqId, decision: 'cancelled' }),
+          }).catch(() => {});
+          finish(false, 'Transfer cancelled');
+        });
+        waitingRequestBox.appendChild(card);
+
+        activeDecisionWaiters.set(reqId, (status) => {
+          if (status === 'accepted') finish(true);
+          else if (status === 'declined') finish(false, `Declined by ${hostAlias}`);
+          else finish(false, 'Transfer cancelled');
+        });
+
+        // Fallback poll in case iOS SSE slept
+        const pollTimer = setInterval(async () => {
+          try {
+            const r = await fetch(`/api/transfer/status/${encodeURIComponent(reqId)}`);
+            const d = await r.json();
+            if (d.status && d.status !== 'pending') {
+              const fn = activeDecisionWaiters.get(reqId);
+              if (fn) fn(d.status);
+            }
+          } catch (_) {}
+        }, 1000);
+      });
+    }
+
+    // Apply Device Role
+    function applyDeviceUI(info) {
+      deviceType = detectClientDevice(info.device);
+      isHostPc = deviceType === 'laptop' && (location.hostname === 'localhost' || location.hostname === '127.0.0.1');
+      if (info.viewerIp) viewerIp = info.viewerIp;
+      if (info.myName) {
+        myAlias = info.myName;
+        meChip.textContent = myAlias;
+        meChip.classList.remove('hidden');
+      }
+      if (info.appVersion) appVersionLabel.textContent = `v${info.appVersion}`;
+      if (typeof info.autoAccept === 'boolean') {
+        autoAccept = info.autoAccept;
+        askAcceptToggle.checked = !autoAccept;
+      }
+
+      if (isHostPc) {
+        const phoneUrl = (info.lanUrls && info.lanUrls[0]) || location.origin;
+        const qrSrc = `/api/qr.svg?url=${encodeURIComponent(phoneUrl)}`;
+        inlineQrImg.src = qrSrc;
+        modalQrImg.src = qrSrc;
+        inlineQrUrl.textContent = phoneUrl;
+        modalQrUrl.textContent = phoneUrl;
+        qrBtn.classList.remove('hidden');
+        document.querySelectorAll('.host-only').forEach((el) => el.classList.remove('hidden'));
+        askAcceptRow.classList.remove('hidden');
+      } else {
+        dropzoneTitle.textContent = 'Tap to send files';
+        dropzoneSub.textContent = 'Direct Wi-Fi transfer · 0 MB internet data';
+        askAcceptRow.classList.add('hidden');
+      }
+    }
+
+    // Nearby Devices Strip
+    function renderDevices(snap) {
+      if (!snap) return;
+      const selfHost = snap.self || null;
+      if (selfHost && selfHost.name) hostAlias = selfHost.name;
+
+      const connected = (snap.connected || []).filter((c) => !c.isLocal && (!viewerIp || c.ip !== viewerIp));
+      const peers = (snap.peers || []).filter((p) => !viewerIp || p.ip !== viewerIp);
+      const showHostOnPhone = !isHostPc && selfHost && selfHost.ip && selfHost.ip !== viewerIp;
+
+      // On Laptop: show inline QR side-by-side when 0 phones connected; hide inline QR once connected!
+      if (isHostPc) {
+        const hasPhone = connected.length > 0;
+        inlineQrCard.classList.toggle('hidden', hasPhone);
+        sendGrid.classList.toggle('with-qr', !hasPhone);
+      }
+
+      const key = JSON.stringify({ showHostOnPhone, selfHost, connected, peers });
+      if (key === lastDevicesKey) return;
+      lastDevicesKey = key;
+
+      const chips = [];
+      if (showHostOnPhone) {
+        chips.push(`<button class="peer-pill" data-rename-ip="${escapeHtml(selfHost.ip)}" data-rename-cur="${escapeHtml(selfHost.name)}"><span class="dot"></span>${escapeHtml(selfHost.name)} <span class="sub">PC</span></button>`);
+      }
+      for (const c of connected) {
+        chips.push(`<button class="peer-pill" data-rename-ip="${escapeHtml(c.ip)}" data-rename-cur="${escapeHtml(c.label)}"><span class="dot"></span>${escapeHtml(c.label)} <span class="sub">${escapeHtml(c.deviceKind || 'Phone')}</span></button>`);
+      }
+      for (const p of peers) {
+        chips.push(`<a class="peer-pill" style="text-decoration:none;" href="${escapeHtml(p.url)}" target="_blank" rel="noopener noreferrer"><span class="dot" style="background:var(--accent);"></span>${escapeHtml(p.name)} <span class="sub">Open ↗</span></a>`);
+      }
+
+      devicesPills.innerHTML = chips.length > 0
+        ? chips.join('')
+        : `<span class="peer-empty">${isHostPc ? 'Waiting for phone — scan QR code to connect' : 'Connected to PC'}</span>`;
+    }
+
+    devicesPills.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-rename-ip]');
+      if (!btn) return;
+      renameDevicePrompt(btn.getAttribute('data-rename-ip'), btn.getAttribute('data-rename-cur'));
+    });
+
+    scanBtn.addEventListener('click', async () => {
+      scanBtn.disabled = true;
+      scanBtn.textContent = 'Scanning...';
+      try {
+        const res = await fetch('/api/devices/scan', { method: 'POST' });
+        if (res.ok) {
+          lastDevicesKey = '';
+          renderDevices(await res.json());
+          showToast('Wi-Fi scan complete');
+        }
+      } catch (_) {}
+      scanBtn.disabled = false;
+      scanBtn.textContent = 'Scan';
+    });
+
+    // Sync & SSE
     function applySyncData(data) {
       if (!data) return;
       if (typeof data.streams === 'number') applyStreams(data.streams, false);
-      if (data.presence) updatePresence(data.presence);
+      if (typeof data.autoAccept === 'boolean') {
+        autoAccept = data.autoAccept;
+        askAcceptToggle.checked = !autoAccept;
+      }
       if (data.devices) renderDevices(data.devices);
       if (Array.isArray(data.transfers)) renderIncomingTransfers(data.transfers);
+      if (Array.isArray(data.pendingRequests) && isHostPc) {
+        const prevCount = pendingRequests.size;
+        pendingRequests.clear();
+        for (const r of data.pendingRequests) pendingRequests.set(r.id, r);
+        if (pendingRequests.size > prevCount) playChime('request');
+        renderPendingRequests();
+      }
       if (data.changed) {
         syncVersion = data.version;
         allFiles = data.files || [];
@@ -1437,16 +1810,12 @@
           {},
           3500
         );
-        if (!res.ok) return;
-        applySyncData(await res.json());
+        if (res.ok) applySyncData(await res.json());
       } catch (_) {}
     }
 
     function disconnectEvents() {
-      if (eventSource) {
-        eventSource.close();
-        eventSource = null;
-      }
+      if (eventSource) { eventSource.close(); eventSource = null; }
     }
 
     function connectEvents() {
@@ -1454,20 +1823,41 @@
       eventSource = new EventSource(`/api/events?device=${deviceType}`);
       eventSource.addEventListener('connected', (e) => {
         try {
-          const data = JSON.parse(e.data);
-          updatePresence(data.presence);
-          if (data.version !== syncVersion) checkSync();
+          const d = JSON.parse(e.data);
+          if (d.version !== syncVersion) checkSync();
         } catch (_) {}
       });
       eventSource.addEventListener('files_updated', () => checkSync());
       eventSource.addEventListener('notes_updated', () => checkSync());
-      eventSource.addEventListener('presence', (e) => {
-        try { updatePresence(JSON.parse(e.data)); } catch (_) {}
+      eventSource.addEventListener('devices_updated', (e) => {
+        try { renderDevices(JSON.parse(e.data)); } catch (_) {}
       });
       eventSource.addEventListener('settings_updated', (e) => {
         try {
           const d = JSON.parse(e.data);
           if (typeof d.streams === 'number') applyStreams(d.streams, true);
+          if (typeof d.autoAccept === 'boolean') {
+            autoAccept = d.autoAccept;
+            askAcceptToggle.checked = !autoAccept;
+          }
+        } catch (_) {}
+      });
+      eventSource.addEventListener('transfer_request', (e) => {
+        if (!isHostPc) return;
+        try {
+          const req = JSON.parse(e.data);
+          pendingRequests.set(req.id, req);
+          playChime('request');
+          renderPendingRequests();
+        } catch (_) {}
+      });
+      eventSource.addEventListener('transfer_decision', (e) => {
+        try {
+          const d = JSON.parse(e.data);
+          pendingRequests.delete(d.id);
+          renderPendingRequests();
+          const fn = activeDecisionWaiters.get(d.id);
+          if (fn) fn(d.status);
         } catch (_) {}
       });
       eventSource.addEventListener('transfers_updated', (e) => {
@@ -1476,11 +1866,9 @@
       eventSource.addEventListener('download_done', (e) => {
         try {
           const d = JSON.parse(e.data);
-          showResultBanner(`Downloaded "${d.name}" (${formatBytes(d.size)}) in ${formatDuration(d.elapsedSec)} · ${formatBytes(d.speed)}/s (${d.streams} stream)`);
+          playChime('done');
+          showResultBanner(`Downloaded "${d.name}" (${formatBytes(d.size)}) in ${formatDuration(d.elapsedSec)} · ${formatBytes(d.speed)}/s`);
         } catch (_) {}
-      });
-      eventSource.addEventListener('devices_updated', (e) => {
-        try { renderDevices(JSON.parse(e.data)); } catch (_) {}
       });
       eventSource.addEventListener('update_status', (e) => {
         try {
@@ -1493,7 +1881,7 @@
             installUpdateBtn.classList.add('hidden');
             updateBanner.classList.remove('hidden');
           } else if (u.status === 'downloaded') {
-            updateBannerText.textContent = `Update v${u.version || ''} is ready`;
+            updateBannerText.textContent = `Update v${u.version || ''} ready`;
             installUpdateBtn.classList.remove('hidden');
             updateBanner.classList.remove('hidden');
           }
@@ -1506,46 +1894,84 @@
       if (syncStarted) return;
       syncStarted = true;
       setInterval(() => { if (!document.hidden && activeTransferCount === 0) checkSync(); }, 2000);
-
-      // Cleanly suspend & resume SSE on iOS Home Screen PWA switch so sockets never freeze
       document.addEventListener('visibilitychange', () => {
-        if (document.hidden) {
-          disconnectEvents();
-        } else {
-          connectEvents();
-          checkSync(true);
-        }
+        if (document.hidden) disconnectEvents();
+        else { connectEvents(); checkSync(true); }
       });
       window.addEventListener('pagehide', disconnectEvents);
-      window.addEventListener('pageshow', (e) => {
-        if (e.persisted) {
-          connectEvents();
-          checkSync(true);
-        }
-      });
+      window.addEventListener('pageshow', (e) => { if (e.persisted) { connectEvents(); checkSync(true); } });
       window.addEventListener('focus', () => checkSync());
       window.addEventListener('online', () => { connectEvents(); checkSync(true); });
     }
 
-    function renderDeviceFilters() {
-      const isHostPc = deviceType === 'laptop' && (location.hostname === 'localhost' || location.hostname === '127.0.0.1');
-      if (!isHostPc) {
-        deviceFilterBar.classList.add('hidden');
+    async function init() {
+      if (detectClientDevice() === 'phone') {
+        dropzoneTitle.textContent = 'Tap to send files';
+        dropzoneSub.textContent = 'Direct Wi-Fi transfer · 0 MB internet data';
+      }
+      try {
+        const [infoRes, syncRes] = await Promise.all([
+          fetchWithTimeout('/api/info', {}, 4000),
+          fetchWithTimeout(`/api/sync?v=0&deviceId=${encodeURIComponent(persistentDeviceId)}`, {}, 4000),
+        ]);
+        const info = await infoRes.json();
+        const syncData = await syncRes.json();
+        if (typeof info.streams === 'number') applyStreams(info.streams, false);
+        applyDeviceUI(info);
+        applySyncData(syncData);
+        if (info.devices) renderDevices(info.devices);
+        if (Array.isArray(info.pendingRequests) && isHostPc) {
+          for (const r of info.pendingRequests) pendingRequests.set(r.id, r);
+          renderPendingRequests();
+        }
+      } catch (_) {
+        setTimeout(init, 1200);
         return;
       }
+      connectEvents();
+      startBackgroundSync();
+    }
+
+    // Incoming Transfer Progress (on receiving device)
+    function renderIncomingTransfers(transfers) {
+      const remote = (transfers || []).filter((t) => t.clientId !== clientId);
+      if (remote.length === 0) {
+        incomingQueue.classList.add('hidden');
+        incomingQueue.innerHTML = '';
+        return;
+      }
+      incomingQueue.classList.remove('hidden');
+      incomingQueue.innerHTML = remote
+        .map((t) => {
+          const pct = t.size > 0 ? Math.min(100, Math.round((t.received / t.size) * 100)) : 0;
+          const speed = t.speed > 0 ? `${formatBytes(t.speed)}/s` : '...';
+          const sizeText = t.size > 0 ? `${formatBytes(t.received)} / ${formatBytes(t.size)}` : formatBytes(t.received);
+          return `
+            <div class="queue-item">
+              <div class="queue-top">
+                <span class="queue-name">Receiving: ${escapeHtml(t.name)}</span>
+                <span class="queue-meta">${pct}% · ${sizeText} · ${speed}</span>
+              </div>
+              <div class="progress-track"><div class="progress-fill" style="width:${pct}%;background:var(--success);"></div></div>
+            </div>`;
+        })
+        .join('');
+    }
+
+    // Files Rendering
+    function renderDeviceFilters() {
+      if (!isHostPc) { deviceFilterBar.classList.add('hidden'); return; }
       const map = new Map();
       for (const f of allFiles) {
         const id = f.ownerDeviceId || 'pc';
-        if (!map.has(id)) map.set(id, f.deviceLabel || (id === 'pc' ? 'Laptop' : 'Device'));
+        if (!map.has(id)) map.set(id, f.deviceLabel || 'Laptop');
       }
       if (map.size <= 1) {
         activeDeviceFilter = 'all';
         deviceFilterBar.classList.add('hidden');
         return;
       }
-      if (activeDeviceFilter !== 'all' && !map.has(activeDeviceFilter)) {
-        activeDeviceFilter = 'all';
-      }
+      if (activeDeviceFilter !== 'all' && !map.has(activeDeviceFilter)) activeDeviceFilter = 'all';
       const pills = [`<button class="filter-pill ${activeDeviceFilter === 'all' ? 'active' : ''}" data-filter-device="all">All (${allFiles.length})</button>`];
       for (const [id, label] of map.entries()) {
         const count = allFiles.filter((f) => (f.ownerDeviceId || 'pc') === id).length;
@@ -1559,8 +1985,31 @@
       const btn = e.target.closest('[data-filter-device]');
       if (!btn) return;
       activeDeviceFilter = btn.getAttribute('data-filter-device') || 'all';
+      lastFilesKey = '';
       renderFiles();
     });
+
+    function buildFileRow(f) {
+      const devTag = f.deviceLabel ? ` · ${escapeHtml(f.deviceLabel)}` : '';
+      return `
+        <div class="item-row">
+          <div class="item-left">
+            <div class="ext-badge">${escapeHtml(getExt(f.name))}</div>
+            <div class="item-info">
+              <div class="item-name" title="${escapeHtml(f.name)}">${escapeHtml(f.name)}</div>
+              <div class="item-meta">${formatBytes(f.size)} · ${formatTime(f.modifiedAt)}${devTag}</div>
+            </div>
+          </div>
+          <div class="item-actions">
+            ${isHostPc
+              ? `<button class="btn btn-primary btn-sm" data-open-file="${escapeHtml(f.name)}">Open</button>
+                 <button class="btn btn-secondary btn-sm" data-reveal-file="${escapeHtml(f.name)}">Folder</button>`
+              : `<button class="btn btn-primary btn-sm" data-download-file="${escapeHtml(f.name)}" data-file-size="${f.size}">Download</button>`
+            }
+            <button class="btn btn-danger-ghost" data-delete-file="${escapeHtml(f.name)}">Delete</button>
+          </div>
+        </div>`;
+    }
 
     function renderFiles() {
       renderDeviceFilters();
@@ -1571,96 +2020,101 @@
         return true;
       });
 
-      const renderKey = `${activeDeviceFilter}|${q}|${filtered.map((f) => `${f.name}:${f.size}:${f.modifiedAt}:${f.deviceLabel || ''}`).join(',')}`;
-      if (renderKey === lastFilesRenderKey) return;
-      lastFilesRenderKey = renderKey;
+      const key = `${activeDeviceFilter}|${q}|${filtered.map((f) => `${f.name}:${f.size}:${f.modifiedAt}:${f.deviceLabel || ''}`).join(',')}`;
+      if (key === lastFilesKey) return;
+      lastFilesKey = key;
 
       if (allFiles.length === 0) {
-        filesCard.classList.add('hidden');
-        if (deviceType !== 'phone') dropzone.classList.remove('compact');
+        recentCard.classList.add('hidden');
+        filesList.innerHTML = '<div class="empty-state">No files shared yet.</div>';
         return;
       }
 
-      filesCard.classList.remove('hidden');
-      dropzone.classList.add('compact');
-
-      if (filtered.length === 0) {
-        filesList.innerHTML = '<div class="empty-state">No matching files.</div>';
-        return;
-      }
-
-      const isHostPc = deviceType === 'laptop' && (location.hostname === 'localhost' || location.hostname === '127.0.0.1');
-
-      filesList.innerHTML = filtered
-        .map(
-          (f) => {
-            const devTag = f.deviceLabel ? ` &middot; ${escapeHtml(f.deviceLabel)}` : '';
-            return `
-          <div class="item-row">
-            <div class="item-left">
-              <div class="ext-badge">${escapeHtml(getExt(f.name))}</div>
-              <div class="item-info">
-                <div class="item-name" title="${escapeHtml(f.name)}">${escapeHtml(f.name)}</div>
-                <div class="item-meta">${formatBytes(f.size)} &middot; ${formatTime(f.modifiedAt)}${devTag}</div>
-              </div>
-            </div>
-            <div class="item-actions">
-              ${isHostPc
-                ? `<button class="btn btn-primary btn-sm" data-open-file="${escapeHtml(f.name)}">Open</button>
-                   <button class="btn btn-outline btn-sm" data-reveal-file="${escapeHtml(f.name)}">Show in Folder</button>`
-                : `<button class="btn btn-primary btn-sm" data-download-file="${escapeHtml(f.name)}" data-file-size="${f.size}">Download</button>`
-              }
-              <button class="btn btn-danger-ghost" data-delete-file="${escapeHtml(f.name)}">Delete</button>
-            </div>
-          </div>`;
-          }
-        )
-        .join('');
+      recentCard.classList.remove('hidden');
+      recentList.innerHTML = allFiles.slice(0, 3).map(buildFileRow).join('');
+      filesList.innerHTML = filtered.length === 0
+        ? '<div class="empty-state">No matching files.</div>'
+        : filtered.map(buildFileRow).join('');
     }
 
     searchInput.addEventListener('input', renderFiles);
 
-    filesList.addEventListener('click', async (e) => {
+    async function handleFileListClick(e) {
       const openBtn = e.target.closest('[data-open-file]');
       if (openBtn) {
-        await fetch('/api/files/open', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ name: openBtn.getAttribute('data-open-file') }),
-        });
+        await fetch('/api/files/open', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: openBtn.getAttribute('data-open-file') }) });
         return;
       }
       const revealBtn = e.target.closest('[data-reveal-file]');
       if (revealBtn) {
-        await fetch('/api/files/reveal', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ name: revealBtn.getAttribute('data-reveal-file') }),
-        });
+        await fetch('/api/files/reveal', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: revealBtn.getAttribute('data-reveal-file') }) });
         return;
       }
       const dlBtn = e.target.closest('[data-download-file]');
       if (dlBtn) {
-        const name = dlBtn.getAttribute('data-download-file');
-        const size = parseInt(dlBtn.getAttribute('data-file-size') || '0', 10);
-        startIdmDownload(name, size);
+        startIdmDownload(dlBtn.getAttribute('data-download-file'), parseInt(dlBtn.getAttribute('data-file-size') || '0', 10));
         return;
       }
-      const btn = e.target.closest('[data-delete-file]');
-      if (!btn) return;
-      const name = btn.getAttribute('data-delete-file');
-      if (!confirm(`Delete "${name}"?`)) return;
+      const delBtn = e.target.closest('[data-delete-file]');
+      if (!delBtn) return;
+      const name = delBtn.getAttribute('data-delete-file');
+      const ok = await showDialog({
+        title: 'Delete File?',
+        desc: `"${name}" will be permanently removed from your Downloads folder.`,
+        okText: 'Delete',
+        danger: true,
+      });
+      if (!ok) return;
       const res = await fetch(`/api/files/${encodeURIComponent(name)}`, {
         method: 'DELETE',
         headers: { 'X-Device-Id': persistentDeviceId },
       });
-      if (res.ok) {
-        showToast('File deleted');
-        checkSync();
-      } else {
-        showToast('Delete failed');
-      }
-    });
+      if (res.ok) { showToast('Deleted'); checkSync(); }
+      else showToast('Delete failed');
+    }
+
+    filesList.addEventListener('click', handleFileListClick);
+    recentList.addEventListener('click', handleFileListClick);
+
+    // Queue Helpers
+    function createQueueItem(name) {
+      uploadQueue.classList.remove('hidden');
+      const item = document.createElement('div');
+      item.className = 'queue-item';
+      item.innerHTML = `
+        <div class="queue-top">
+          <span class="queue-name">${escapeHtml(name)}</span>
+          <div class="queue-right"><span class="queue-meta">Starting...</span></div>
+        </div>
+        <div class="progress-track"><div class="progress-fill"></div></div>
+      `;
+      uploadQueue.prepend(item);
+      return item;
+    }
+
+    function attachCancelBtn(item, onCancel) {
+      const right = item.querySelector('.queue-right');
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn btn-danger-ghost btn-sm';
+      btn.textContent = 'Cancel';
+      btn.style.padding = '3px 8px';
+      btn.addEventListener('click', () => { btn.remove(); onCancel(); });
+      right.appendChild(btn);
+      return btn;
+    }
+
+    function createDismissBtn(item) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = '×';
+      btn.style.cssText = 'border:none;background:transparent;color:var(--text-muted);font-size:1.1rem;cursor:pointer;padding:0 2px 0 6px;line-height:1;';
+      btn.addEventListener('click', () => {
+        item.remove();
+        if (uploadQueue.children.length === 0) uploadQueue.classList.add('hidden');
+      });
+      return btn;
+    }
 
     function triggerNativeDownload(url, filename) {
       const a = document.createElement('a');
@@ -1671,82 +2125,42 @@
       a.remove();
     }
 
-    function createDismissBtn(item) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.textContent = '×';
-      btn.title = 'Dismiss';
-      btn.style.cssText = 'border:none;background:transparent;color:var(--text-muted);font-size:1.1rem;line-height:1;cursor:pointer;padding:0 2px 0 6px;';
-      btn.addEventListener('click', () => {
-        item.remove();
-        if (uploadQueue.children.length === 0) uploadQueue.classList.add('hidden');
-      });
-      return btn;
-    }
-
-    function attachCancelBtn(item, onCancel) {
-      const top = item.querySelector('.queue-top');
-      let right = top.querySelector('.queue-right');
-      if (!right) {
-        right = document.createElement('div');
-        right.className = 'queue-right';
-        right.style.cssText = 'display:flex;align-items:center;gap:8px;flex-shrink:0;';
-        const meta = top.querySelector('.queue-meta');
-        top.appendChild(right);
-        right.appendChild(meta);
-      }
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'btn btn-danger-ghost btn-sm';
-      btn.textContent = 'Cancel';
-      btn.style.padding = '3px 8px';
-      btn.addEventListener('click', () => {
-        btn.remove();
-        onCancel();
-      });
-      right.appendChild(btn);
-      return btn;
-    }
-
+    // Download
     async function startIdmDownload(name, size) {
       const url = `/api/download/${encodeURIComponent(name)}?deviceId=${encodeURIComponent(persistentDeviceId)}`;
       const supportsDiskStream = typeof window.showSaveFilePicker === 'function';
 
       if (!supportsDiskStream && size > MOBILE_BLOB_LIMIT) {
-        showToast('Large file on phone: direct stream download');
+        showToast('Direct stream download started');
         triggerNativeDownload(url, name);
         return;
       }
 
       let fileHandle = null;
       let writable = null;
-      if (supportsDiskStream && size >= CHUNK_THRESHOLD) {
+      if (supportsDiskStream && PARALLEL_STREAMS > 1 && size >= CHUNK_THRESHOLD) {
         try {
           fileHandle = await window.showSaveFilePicker({ suggestedName: name });
           writable = await fileHandle.createWritable();
         } catch (err) {
           if (err && err.name === 'AbortError') return;
-          fileHandle = null;
-          writable = null;
+          fileHandle = null; writable = null;
         }
       }
 
-      const item = createQueueItem({ name: `Downloading: ${name}` });
+      const item = createQueueItem(`Downloading: ${name}`);
       const metaEl = item.querySelector('.queue-meta');
       const fillEl = item.querySelector('.progress-fill');
       const startedAt = performance.now();
       const abortCtrl = new AbortController();
       let cancelled = false;
-      const cancelBtn = attachCancelBtn(item, () => {
-        cancelled = true;
-        abortCtrl.abort();
-      });
+      const cancelBtn = attachCancelBtn(item, () => { cancelled = true; abortCtrl.abort(); });
 
       try {
         activeTransferCount++;
         if (PARALLEL_STREAMS <= 1 || !size || size < CHUNK_THRESHOLD) {
           const res = await fetch(url, { signal: abortCtrl.signal });
-          if (!res.ok) throw new Error(`Download failed (${res.status})`);
+          if (!res.ok) throw new Error('Download failed');
           const totalLen = parseInt(res.headers.get('content-length') || String(size || 0), 10) || size || 0;
           let blob = null;
           if (res.body && typeof res.body.getReader === 'function') {
@@ -1789,9 +2203,10 @@
 
           fillEl.style.width = '100%';
           fillEl.style.background = 'var(--success)';
-          metaEl.textContent = `Downloaded in ${formatDuration(elapsedSec)} · ${avgSpeed}`;
+          metaEl.textContent = `✓ ${formatDuration(elapsedSec)} · ${avgSpeed}`;
           metaEl.appendChild(createDismissBtn(item));
-          showResultBanner(`Downloaded "${name}" (${formatBytes(actualSize)}) in ${formatDuration(elapsedSec)} · ${avgSpeed} (1 stream)`);
+          playChime('done');
+          showResultBanner(`Downloaded "${name}" (${formatBytes(actualSize)}) in ${formatDuration(elapsedSec)} · ${avgSpeed}`);
           return;
         }
 
@@ -1804,21 +2219,17 @@
         const updateProgress = () => {
           const pct = Math.min(99, Math.round((downloadedBytes / size) * 100));
           const elapsedSec = Math.max(0.05, (performance.now() - startedAt) / 1000);
-          const speed = formatBytes(downloadedBytes / elapsedSec) + '/s';
           fillEl.style.width = pct + '%';
-          metaEl.textContent = `${pct}% · ${workerCount} streams · ${speed}`;
+          metaEl.textContent = `${pct}% · ${workerCount} streams · ${formatBytes(downloadedBytes / elapsedSec)}/s`;
         };
 
-        const workers = Array.from({ length: workerCount }, async () => {
+        await Promise.all(Array.from({ length: workerCount }, async () => {
           while (nextSeg < totalSegments && !cancelled) {
             const idx = nextSeg++;
             const start = idx * CHUNK_SIZE;
             const end = Math.min(size - 1, start + CHUNK_SIZE - 1);
-            const res = await fetch(url, {
-              headers: { Range: `bytes=${start}-${end}` },
-              signal: abortCtrl.signal,
-            });
-            if (!res.ok && res.status !== 206) throw new Error(`Segment ${idx} failed`);
+            const res = await fetch(url, { headers: { Range: `bytes=${start}-${end}` }, signal: abortCtrl.signal });
+            if (!res.ok && res.status !== 206) throw new Error('Segment failed');
             const buf = await res.arrayBuffer();
             if (cancelled) throw new Error('Cancelled');
             if (writable) await writable.write({ type: 'write', position: start, data: buf });
@@ -1826,12 +2237,10 @@
             downloadedBytes += buf.byteLength;
             updateProgress();
           }
-        });
+        }));
 
-        await Promise.all(workers);
         if (cancelled) throw new Error('Cancelled');
         cancelBtn.remove();
-
         if (writable) await writable.close();
         else {
           const blob = new Blob(parts, { type: 'application/octet-stream' });
@@ -1844,23 +2253,21 @@
         const avgSpeed = formatBytes(size / elapsedSec) + '/s';
         fillEl.style.width = '100%';
         fillEl.style.background = 'var(--success)';
-        metaEl.textContent = `Downloaded in ${formatDuration(elapsedSec)} · ${avgSpeed}`;
+        metaEl.textContent = `✓ ${formatDuration(elapsedSec)} · ${avgSpeed}`;
         metaEl.appendChild(createDismissBtn(item));
-        showResultBanner(`Downloaded "${name}" (${formatBytes(size)}) in ${formatDuration(elapsedSec)} · ${avgSpeed} (${workerCount} streams)`);
-      } catch (err) {
+        playChime('done');
+        showResultBanner(`Downloaded "${name}" (${formatBytes(size)}) in ${formatDuration(elapsedSec)} · ${avgSpeed}`);
+      } catch (_) {
         cancelBtn.remove();
         if (writable) { try { await writable.abort(); } catch (_) {} }
         if (cancelled) {
           fillEl.style.background = 'var(--text-muted)';
           metaEl.textContent = 'Cancelled';
           showToast('Download cancelled');
-          setTimeout(() => {
-            item.remove();
-            if (uploadQueue.children.length === 0) uploadQueue.classList.add('hidden');
-          }, 1200);
+          setTimeout(() => { item.remove(); if (uploadQueue.children.length === 0) uploadQueue.classList.add('hidden'); }, 1000);
         } else {
           fillEl.style.background = 'var(--danger)';
-          metaEl.textContent = 'Download failed';
+          metaEl.textContent = 'Failed';
           metaEl.appendChild(createDismissBtn(item));
         }
       } finally {
@@ -1868,42 +2275,22 @@
       }
     }
 
-    topUploadBtn.addEventListener('click', () => { switchTab('files'); fileInput.click(); });
-    chooseFilesBtn.addEventListener('click', (e) => { e.stopPropagation(); fileInput.click(); });
-    dropzone.addEventListener('click', () => fileInput.click());
-    dropzone.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileInput.click(); }
-    });
+    // Upload Entry Point (with AirDrop Accept flow)
+    async function handleFiles(fileList) {
+      const files = Array.from(fileList);
+      if (files.length === 0) return;
 
-    ['dragenter', 'dragover'].forEach((ev) => {
-      dropzone.addEventListener(ev, (e) => { e.preventDefault(); dropzone.classList.add('dragover'); });
-    });
-    ['dragleave', 'drop'].forEach((ev) => {
-      dropzone.addEventListener(ev, (e) => { e.preventDefault(); dropzone.classList.remove('dragover'); });
-    });
-    dropzone.addEventListener('drop', (e) => {
-      if (e.dataTransfer && e.dataTransfer.files.length > 0) handleFiles(e.dataTransfer.files);
-    });
-    fileInput.addEventListener('change', () => {
-      if (fileInput.files.length > 0) {
-        handleFiles(fileInput.files);
-        fileInput.value = '';
-      }
-    });
+      const approved = await requestTransferApproval(files);
+      if (!approved) return;
 
-    function createQueueItem(file) {
-      uploadQueue.classList.remove('hidden');
-      const item = document.createElement('div');
-      item.className = 'queue-item';
-      item.innerHTML = `
-        <div class="queue-top">
-          <span class="queue-name">${escapeHtml(file.name)}</span>
-          <span class="queue-meta">Starting...</span>
-        </div>
-        <div class="progress-track"><div class="progress-fill"></div></div>
-      `;
-      uploadQueue.prepend(item);
-      return item;
+      files.forEach((file) => {
+        const item = createQueueItem(file.name);
+        if (PARALLEL_STREAMS > 1 && file.size >= CHUNK_THRESHOLD) uploadLargeChunked(file, item);
+        else {
+          pendingSmallUploads.push({ file, item });
+          pumpSmallUploads();
+        }
+      });
     }
 
     function finishQueueItem(item, fileSize, startedAt, streamsUsed = 1) {
@@ -1913,23 +2300,12 @@
       const avgSpeed = formatBytes(fileSize / elapsedSec) + '/s';
       fillEl.style.width = '100%';
       fillEl.style.background = 'var(--success)';
-      metaEl.textContent = `Uploaded in ${formatDuration(elapsedSec)} · ${avgSpeed}`;
+      metaEl.textContent = `✓ ${formatDuration(elapsedSec)} · ${avgSpeed}`;
       metaEl.appendChild(createDismissBtn(item));
       const label = item.querySelector('.queue-name').textContent;
-      showResultBanner(`Uploaded "${label}" (${formatBytes(fileSize)}) in ${formatDuration(elapsedSec)} · ${avgSpeed} (${streamsUsed} ${streamsUsed === 1 ? 'stream' : 'streams'})`);
+      playChime('done');
+      showResultBanner(`Sent "${label}" (${formatBytes(fileSize)}) in ${formatDuration(elapsedSec)} · ${avgSpeed}`);
       checkSync();
-    }
-
-    function handleFiles(fileList) {
-      Array.from(fileList).forEach((file) => {
-        const item = createQueueItem(file);
-        if (PARALLEL_STREAMS > 1 && file.size >= CHUNK_THRESHOLD) {
-          uploadLargeChunked(file, item);
-        } else {
-          pendingSmallUploads.push({ file, item });
-          pumpSmallUploads();
-        }
-      });
     }
 
     function pumpSmallUploads() {
@@ -1946,20 +2322,14 @@
     function uploadSingleStream(file, item) {
       return new Promise((resolve) => {
         activeTransferCount++;
-        const done = () => {
-          activeTransferCount = Math.max(0, activeTransferCount - 1);
-          resolve();
-        };
+        const done = () => { activeTransferCount = Math.max(0, activeTransferCount - 1); resolve(); };
         const metaEl = item.querySelector('.queue-meta');
         const fillEl = item.querySelector('.progress-fill');
         const startedAt = Date.now();
         let cancelled = false;
 
         const xhr = new XMLHttpRequest();
-        const cancelBtn = attachCancelBtn(item, () => {
-          cancelled = true;
-          xhr.abort();
-        });
+        const cancelBtn = attachCancelBtn(item, () => { cancelled = true; xhr.abort(); });
 
         xhr.open('POST', '/api/upload');
         xhr.setRequestHeader('X-File-Name', encodeURIComponent(file.name));
@@ -1971,9 +2341,8 @@
           if (!e.lengthComputable || cancelled) return;
           const pct = Math.round((e.loaded / e.total) * 100);
           const elapsedSec = Math.max(0.08, (Date.now() - startedAt) / 1000);
-          const speed = formatBytes(e.loaded / elapsedSec) + '/s';
           fillEl.style.width = pct + '%';
-          metaEl.textContent = `${pct}% · ${speed}`;
+          metaEl.textContent = `${pct}% · ${formatBytes(e.loaded / elapsedSec)}/s`;
         };
 
         xhr.onload = () => {
@@ -1987,10 +2356,7 @@
           fillEl.style.background = 'var(--text-muted)';
           metaEl.textContent = 'Cancelled';
           showToast('Upload cancelled');
-          setTimeout(() => {
-            item.remove();
-            if (uploadQueue.children.length === 0) uploadQueue.classList.add('hidden');
-          }, 1200);
+          setTimeout(() => { item.remove(); if (uploadQueue.children.length === 0) uploadQueue.classList.add('hidden'); }, 1000);
           done();
         };
         xhr.onerror = () => {
@@ -2022,12 +2388,7 @@
       try {
         const initRes = await fetch('/api/upload/init', {
           method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'X-Client-Id': clientId,
-            'X-Device': deviceType,
-            'X-Device-Id': persistentDeviceId,
-          },
+          headers: { 'Content-Type': 'application/json', 'X-Client-Id': clientId, 'X-Device': deviceType, 'X-Device-Id': persistentDeviceId },
           body: JSON.stringify({ name: file.name, size: file.size }),
         });
         const initData = await initRes.json();
@@ -2046,9 +2407,8 @@
           for (let i = 0; i < totalChunks; i++) totalLoaded += chunkLoaded[i];
           const pct = Math.min(99, Math.round((totalLoaded / file.size) * 100));
           const elapsedSec = Math.max(0.08, (Date.now() - startedAt) / 1000);
-          const speed = formatBytes(totalLoaded / elapsedSec) + '/s';
           fillEl.style.width = pct + '%';
-          metaEl.textContent = `${pct}% · ${workerCount} streams · ${speed}`;
+          metaEl.textContent = `${pct}% · ${workerCount} streams · ${formatBytes(totalLoaded / elapsedSec)}/s`;
         };
 
         const sendChunk = (idx) => new Promise((resolve, reject) => {
@@ -2060,9 +2420,7 @@
           xhr.open('POST', '/api/upload/chunk');
           xhr.setRequestHeader('X-Upload-Id', uploadId);
           xhr.setRequestHeader('X-Chunk-Offset', String(offset));
-          xhr.upload.onprogress = (e) => {
-            if (e.lengthComputable) { chunkLoaded[idx] = e.loaded; updateProgress(); }
-          };
+          xhr.upload.onprogress = (e) => { if (e.lengthComputable) { chunkLoaded[idx] = e.loaded; updateProgress(); } };
           xhr.onload = () => {
             activeXhrs.delete(xhr);
             if (xhr.status >= 200 && xhr.status < 300) { chunkLoaded[idx] = slice.size; updateProgress(); resolve(); }
@@ -2074,14 +2432,10 @@
         });
 
         await Promise.all(Array.from({ length: workerCount }, async () => {
-          while (nextChunk < totalChunks && !cancelled) {
-            const idx = nextChunk++;
-            await sendChunk(idx);
-          }
+          while (nextChunk < totalChunks && !cancelled) await sendChunk(nextChunk++);
         }));
 
         if (cancelled) throw new Error('Cancelled');
-
         const doneRes = await fetch('/api/upload/complete', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -2092,21 +2446,12 @@
         finishQueueItem(item, file.size, startedAt, workerCount);
       } catch (_) {
         cancelBtn.remove();
-        if (uploadId) {
-          fetch('/api/upload/abort', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ uploadId }),
-          }).catch(() => {});
-        }
+        if (uploadId) fetch('/api/upload/abort', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ uploadId }) }).catch(() => {});
         if (cancelled) {
           fillEl.style.background = 'var(--text-muted)';
           metaEl.textContent = 'Cancelled';
           showToast('Upload cancelled');
-          setTimeout(() => {
-            item.remove();
-            if (uploadQueue.children.length === 0) uploadQueue.classList.add('hidden');
-          }, 1200);
+          setTimeout(() => { item.remove(); if (uploadQueue.children.length === 0) uploadQueue.classList.add('hidden'); }, 1000);
         } else {
           fillEl.style.background = 'var(--danger)';
           metaEl.textContent = 'Failed';
@@ -2117,54 +2462,121 @@
       }
     }
 
+    // File Picker, Full-Window Drag-and-Drop, and Ctrl+V Clipboard Paste!
+    chooseBtn.addEventListener('click', (e) => { e.stopPropagation(); fileInput.click(); });
+    dropzone.addEventListener('click', () => fileInput.click());
+    dropzone.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileInput.click(); } });
+    fileInput.addEventListener('change', () => { if (fileInput.files.length > 0) { handleFiles(fileInput.files); fileInput.value = ''; } });
+
+    let dragDepth = 0;
+    window.addEventListener('dragenter', (e) => {
+      if (!e.dataTransfer || !e.dataTransfer.types.includes('Files')) return;
+      e.preventDefault();
+      dragDepth++;
+      dragOverlay.classList.remove('hidden');
+    });
+    window.addEventListener('dragover', (e) => { e.preventDefault(); });
+    window.addEventListener('dragleave', () => {
+      dragDepth = Math.max(0, dragDepth - 1);
+      if (dragDepth === 0) dragOverlay.classList.add('hidden');
+    });
+    window.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dragDepth = 0;
+      dragOverlay.classList.add('hidden');
+      if (e.dataTransfer && e.dataTransfer.files.length > 0) {
+        switchTab('send');
+        handleFiles(e.dataTransfer.files);
+      }
+    });
+
+    // Ctrl+V anywhere: paste a screenshot image to send as file, or text to send as note!
+    window.addEventListener('paste', (e) => {
+      if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+      const items = e.clipboardData && e.clipboardData.items;
+      if (!items) return;
+      const files = [];
+      for (const item of items) {
+        if (item.kind === 'file') {
+          const f = item.getAsFile();
+          if (f) {
+            const name = f.name && f.name !== 'image.png' ? f.name : `screenshot_${Date.now()}.png`;
+            files.push(new File([f], name, { type: f.type }));
+          }
+        }
+      }
+      if (files.length > 0) {
+        e.preventDefault();
+        switchTab('send');
+        handleFiles(files);
+        return;
+      }
+      const txt = e.clipboardData.getData('text/plain');
+      if (txt && txt.trim()) {
+        e.preventDefault();
+        sendNoteText(txt.trim());
+      }
+    });
+
     // Notes
+    async function sendNoteText(text) {
+      if (!text) return;
+      const res = await fetch('/api/notes', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Device-Id': persistentDeviceId },
+        body: JSON.stringify({ text }),
+      });
+      if (res.ok) {
+        playChime('done');
+        showToast('Sent text');
+        checkSync();
+      }
+    }
+
+    quickNoteForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const t = quickNoteInput.value.trim();
+      if (!t) return;
+      quickNoteInput.value = '';
+      await sendNoteText(t);
+    });
+    notesForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const t = notesInput.value.trim();
+      if (!t) return;
+      notesInput.value = '';
+      await sendNoteText(t);
+    });
+
     function renderNotes() {
       if (allNotes.length === 0) {
-        notesList.innerHTML = '<div class="empty-state">No text snippets yet.</div>';
+        notesList.innerHTML = '<div class="empty-state">No shared text or links yet.</div>';
         return;
       }
       notesList.innerHTML = allNotes
-        .map(
-          (n) => `
+        .map((n) => `
           <div class="item-row" style="align-items:flex-start;">
             <div class="item-info">
               <p class="note-text">${linkify(n.text)}</p>
-              <div class="item-meta">${formatTime(n.createdAt)}</div>
+              <div class="item-meta">${formatTime(n.createdAt)}${n.deviceLabel ? ' · ' + escapeHtml(n.deviceLabel) : ''}</div>
             </div>
             <div class="item-actions">
-              <button class="btn btn-outline btn-sm" data-copy-note="${n.id}">Copy</button>
+              <button class="btn btn-secondary btn-sm" data-copy-note="${n.id}">Copy</button>
               <button class="btn btn-danger-ghost" data-delete-note="${n.id}">Delete</button>
             </div>
-          </div>`
-        )
+          </div>`)
         .join('');
     }
-
-    sendNoteBtn.addEventListener('click', async () => {
-      const text = noteInput.value.trim();
-      if (!text) return;
-      sendNoteBtn.disabled = true;
-      try {
-        const res = await fetch('/api/notes', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'X-Device-Id': persistentDeviceId },
-          body: JSON.stringify({ text }),
-        });
-        if (res.ok) {
-          noteInput.value = '';
-          showToast('Text sent');
-          checkSync();
-        }
-      } finally {
-        sendNoteBtn.disabled = false;
-      }
-    });
 
     notesList.addEventListener('click', async (e) => {
       const copyBtn = e.target.closest('[data-copy-note]');
       if (copyBtn) {
         const note = allNotes.find((n) => n.id === copyBtn.dataset.copyNote);
-        if (note) copyText(note.text);
+        if (note) {
+          await copyText(note.text, 'Copied ✓');
+          copyBtn.textContent = 'Copied ✓';
+          setTimeout(() => { copyBtn.textContent = 'Copy'; }, 1200);
+        }
         return;
       }
       const delBtn = e.target.closest('[data-delete-note]');
@@ -2173,163 +2585,6 @@
         checkSync();
       }
     });
-
-    // Wi-Fi Devices (never shows this device itself: Phone sees PC, PC sees Phones + other PCs)
-    function renderDevices(snap) {
-      if (!snap) return;
-      devicesSnapshot = snap;
-      const isHostPc = deviceType === 'laptop' && (location.hostname === 'localhost' || location.hostname === '127.0.0.1');
-      const selfHost = snap.self || null;
-
-      // Filter out the viewing device itself by IP
-      const connected = (snap.connected || []).filter((c) => {
-        if (c.isLocal) return false;
-        if (viewerIp && c.ip === viewerIp) return false;
-        return true;
-      });
-      const peers = (snap.peers || []).filter((p) => !viewerIp || p.ip !== viewerIp);
-      const scan = snap.scan || { scanning: false, scannedAt: 0 };
-
-      // On Phone, include the Host PC itself as the primary discovered device
-      const showHostPcOnPhone = !isHostPc && selfHost && selfHost.ip && selfHost.ip !== viewerIp;
-      const total = connected.length + peers.length + (showHostPcOnPhone ? 1 : 0);
-      devicesCount.textContent = total;
-
-      if (scan.scanning) {
-        scanWifiBtn.disabled = true;
-        scanWifiBtn.textContent = 'Scanning...';
-        scanSubtitle.textContent = 'Scanning Wi-Fi for File Drop devices';
-      } else {
-        scanWifiBtn.disabled = false;
-        scanWifiBtn.textContent = 'Scan Wi-Fi';
-        const myTag = myAlias ? `You are "${myAlias}"` : '';
-        scanSubtitle.textContent = myTag
-          ? `${myTag} · ${total} nearby ${total === 1 ? 'device' : 'devices'}`
-          : `${total} nearby ${total === 1 ? 'device' : 'devices'}`;
-      }
-
-      const renderKey = JSON.stringify({ showHostPcOnPhone, selfHost, connected, peers, myAlias });
-      if (renderKey === lastDevicesRenderKey) return;
-      lastDevicesRenderKey = renderKey;
-
-      const activeRows = [];
-
-      // If viewing from Phone, show the connected Host PC first
-      if (showHostPcOnPhone) {
-        activeRows.push(`
-          <div class="item-row">
-            <div class="item-left">
-              <div class="ext-badge">PC</div>
-              <div class="item-info">
-                <div class="item-name">${escapeHtml(selfHost.name || 'Laptop')}</div>
-                <div class="item-meta">${escapeHtml(selfHost.ip)}:${selfHost.port} &middot; Host PC</div>
-              </div>
-            </div>
-            <div class="item-actions">
-              <span class="device-badge online">Connected</span>
-              <button class="btn btn-outline btn-sm" data-rename-ip="${escapeHtml(selfHost.ip)}" data-rename-cur="${escapeHtml(selfHost.name || '')}">Rename</button>
-            </div>
-          </div>
-        `);
-      }
-
-      // Other PCs running the File Drop desktop app
-      for (const p of peers) {
-        activeRows.push(`
-          <div class="item-row">
-            <div class="item-left">
-              <div class="ext-badge">PC</div>
-              <div class="item-info">
-                <div class="item-name">${escapeHtml(p.name)}</div>
-                <div class="item-meta">${escapeHtml(p.ip)}:${p.port} &middot; File Drop App</div>
-              </div>
-            </div>
-            <div class="item-actions">
-              <span class="device-badge peer">App Open</span>
-              <button class="btn btn-outline btn-sm" data-rename-ip="${escapeHtml(p.ip)}" data-rename-cur="${escapeHtml(p.name)}">Rename</button>
-              <a class="btn btn-primary btn-sm" href="${escapeHtml(p.url)}" target="_blank" rel="noopener noreferrer">Open</a>
-            </div>
-          </div>
-        `);
-      }
-
-      // Connected phones / remote browsers (never includes this device itself)
-      for (const c of connected) {
-        const badgeText = c.device === 'phone' ? 'PHONE' : 'WEB';
-        const kind = c.deviceKind ? ` &middot; ${escapeHtml(c.deviceKind)}` : '';
-        activeRows.push(`
-          <div class="item-row">
-            <div class="item-left">
-              <div class="ext-badge">${badgeText}</div>
-              <div class="item-info">
-                <div class="item-name">${escapeHtml(c.label)}</div>
-                <div class="item-meta">${escapeHtml(c.ip)}${kind}</div>
-              </div>
-            </div>
-            <div class="item-actions">
-              <span class="device-badge online">Connected</span>
-              <button class="btn btn-outline btn-sm" data-rename-ip="${escapeHtml(c.ip)}" data-rename-cur="${escapeHtml(c.label)}">Rename</button>
-            </div>
-          </div>
-        `);
-      }
-
-      // Allow renaming yourself at the bottom of the card header via subtle prompt
-      activeDevicesList.innerHTML = activeRows.length === 0
-        ? `<div class="empty-state">${
-            isHostPc
-              ? 'No phones or other PCs connected yet. Scan the QR code on the left with your phone.'
-              : 'No other devices found on this Wi-Fi.'
-          }</div>`
-        : activeRows.join('');
-    }
-
-    activeDevicesList.addEventListener('click', async (e) => {
-      const btn = e.target.closest('[data-rename-ip]');
-      if (!btn) return;
-      const ip = btn.getAttribute('data-rename-ip');
-      const cur = btn.getAttribute('data-rename-cur') || '';
-      const next = prompt(`Rename device (${ip}):`, cur);
-      if (next === null) return;
-      try {
-        const res = await fetch('/api/devices/rename', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ ip, name: next.trim() }),
-        });
-        if (res.ok) {
-          const data = await res.json();
-          if (data.devices) {
-            lastDevicesRenderKey = '';
-            renderDevices(data.devices);
-          }
-          showToast(`Renamed to "${data.name}"`);
-        }
-      } catch (_) {
-        showToast('Rename failed');
-      }
-    });
-
-    async function triggerWifiScan() {
-      scanWifiBtn.disabled = true;
-      scanWifiBtn.textContent = 'Scanning...';
-      try {
-        const res = await fetch('/api/devices/scan', { method: 'POST' });
-        if (res.ok) {
-          const snap = await res.json();
-          renderDevices(snap);
-          const count = ((snap.connected || []).filter((c) => !c.isLocal).length) + (snap.peers || []).length;
-          showToast(count > 0 ? `Found ${count} File Drop ${count === 1 ? 'device' : 'devices'}` : 'No other File Drop devices found');
-        }
-      } catch (_) {
-        showToast('Wi-Fi scan failed');
-      } finally {
-        scanWifiBtn.disabled = false;
-        scanWifiBtn.textContent = 'Scan Wi-Fi';
-      }
-    }
-
-    scanWifiBtn.addEventListener('click', triggerWifiScan);
 
     init();
   </script>
