@@ -18,7 +18,7 @@ use std::{
     collections::{HashMap, HashSet},
     convert::Infallible,
     fs::{self, File, OpenOptions},
-    io::{Seek, SeekFrom, Write},
+    io::SeekFrom,
     net::{IpAddr, Ipv4Addr, SocketAddr},
     path::{Path, PathBuf},
     sync::{
@@ -484,7 +484,7 @@ impl AppState {
             let mut aliases = self.ip_aliases.lock().unwrap();
             aliases.insert(ip.to_string(), final_name.clone());
         }
-        // Also update active SSE clients matching this IP
+        // Also update active SSE & seen clients matching this IP
         {
             let mut clients = self.sse_clients.lock().unwrap();
             for c in clients.values_mut() {
@@ -495,6 +495,7 @@ impl AppState {
         }
         self.save_meta();
         self.broadcast("devices_updated", self.devices_snapshot_json());
+        self.bump_version("files_updated", json!({ "action": "rename" }));
         final_name
     }
 
@@ -1108,22 +1109,8 @@ async fn api_upload_single(
     let temp_path = state
         .shared_dir
         .join(format!("{}.{}.uploading", name, transfer_id));
-    let raw_file = match tokio::fs::File::create(&temp_path).await {
-        Ok(f) => f,
-        Err(e) => {
-            state.active_transfers.lock().unwrap().remove(&transfer_id);
-            state.broadcast_transfers(true);
-            return (
-                StatusCode::INTERNAL_SERVER_ERROR,
-                Json(json!({ "error": e.to_string() })),
-            )
-                .into_response();
-        }
-    };
-    // 2 MB buffered writer: collapses thousands of 8KB TCP packets into large sequential SSD writes!
-    let mut file = tokio::io::BufWriter::with_capacity(2 * 1024 * 1024, raw_file);
 
-    // Guard cleans up temp file if client cancels/aborts mid-upload
+    // Guard declared BEFORE file so Windows closes the file handle before Drop removes temp_path!
     struct UploadCleanup {
         state: Arc<AppState>,
         transfer_id: String,
@@ -1150,6 +1137,19 @@ async fn api_upload_single(
         temp_path: temp_path.clone(),
         completed: false,
     };
+
+    let raw_file = match tokio::fs::File::create(&temp_path).await {
+        Ok(f) => f,
+        Err(e) => {
+            return (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                Json(json!({ "error": e.to_string() })),
+            )
+                .into_response();
+        }
+    };
+    // 2 MB buffered writer: collapses thousands of 8KB TCP packets into large sequential SSD writes!
+    let mut file = tokio::io::BufWriter::with_capacity(2 * 1024 * 1024, raw_file);
 
     let mut stream = body.into_data_stream();
     while let Some(chunk_res) = stream.next().await {
@@ -1320,7 +1320,7 @@ async fn api_upload_chunk(
         .and_then(|v| v.to_str().ok())
         .and_then(|s| s.parse::<u64>().ok());
 
-    let (file, mut cur_off) = match start_offset {
+    let (file, cur_off) = match start_offset {
         Some(off) => {
             let guard = state.chunk_sessions.lock().unwrap();
             match guard.get(&upload_id) {
@@ -1555,14 +1555,49 @@ async fn api_download(
         Ok(f) => f,
         Err(_) => return StatusCode::INTERNAL_SERVER_ERROR.into_response(),
     };
-    let stream = ReaderStream::with_capacity(file, STREAM_BUF_SIZE);
+    let dl_state = state.clone();
+    let dl_name = file_name.clone();
+    let dl_start = Instant::now();
+    let base_stream = ReaderStream::with_capacity(file, STREAM_BUF_SIZE);
+    struct DlFinishGuard {
+        state: Arc<AppState>,
+        name: String,
+        size: u64,
+        started: Instant,
+    }
+    impl Drop for DlFinishGuard {
+        fn drop(&mut self) {
+            let elapsed = self.started.elapsed().as_secs_f64().max(0.001);
+            let speed = (self.size as f64 / elapsed).round() as u64;
+            self.state.broadcast(
+                "download_done",
+                json!({
+                    "name": self.name,
+                    "size": self.size,
+                    "elapsedSec": elapsed,
+                    "speed": speed,
+                    "streams": 1,
+                }),
+            );
+        }
+    }
+    let guard = DlFinishGuard {
+        state: dl_state,
+        name: dl_name,
+        size: total_size,
+        started: dl_start,
+    };
+    let tracked_stream = base_stream.map(move |chunk| {
+        let _keep = &guard;
+        chunk
+    });
     Response::builder()
         .status(StatusCode::OK)
         .header(header::CONTENT_TYPE, "application/octet-stream")
         .header(header::CONTENT_LENGTH, total_size.to_string())
         .header(header::ACCEPT_RANGES, "bytes")
         .header(header::CONTENT_DISPOSITION, disp)
-        .body(Body::from_stream(stream))
+        .body(Body::from_stream(tracked_stream))
         .unwrap()
 }
 
@@ -2126,6 +2161,49 @@ pub async fn start_http_server(shared_dir: PathBuf) -> Result<(u16, Arc<AppState
     let state = AppState::new(shared_dir, port);
 
     spawn_udp_discovery(state.clone());
+
+    // Watch shared_dir for files added/removed externally via Windows Explorer
+    let st_watch = state.clone();
+    tokio::spawn(async move {
+        let snapshot_dir = |dir: &Path| -> u64 {
+            let mut h: u64 = 0xcbf29ce484222325;
+            if let Ok(rd) = fs::read_dir(dir) {
+                let mut names: Vec<(String, u64)> = Vec::new();
+                for e in rd.flatten() {
+                    if let Ok(name) = e.file_name().into_string() {
+                        if name.ends_with(".uploading") || name == ".wifidrop-meta.json" {
+                            continue;
+                        }
+                        if let Ok(md) = e.metadata() {
+                            if md.is_file() {
+                                names.push((name, md.len()));
+                            }
+                        }
+                    }
+                }
+                names.sort_by(|a, b| a.0.cmp(&b.0));
+                for (n, sz) in names {
+                    for b in n.as_bytes() {
+                        h ^= *b as u64;
+                        h = h.wrapping_mul(0x100000001b3);
+                    }
+                    h ^= sz;
+                    h = h.wrapping_mul(0x100000001b3);
+                }
+            }
+            h
+        };
+        let mut last_hash = snapshot_dir(&st_watch.shared_dir);
+        let mut interval = tokio::time::interval(Duration::from_secs(2));
+        loop {
+            interval.tick().await;
+            let cur = snapshot_dir(&st_watch.shared_dir);
+            if cur != last_hash {
+                last_hash = cur;
+                st_watch.bump_version("files_updated", json!({ "action": "external" }));
+            }
+        }
+    });
 
     // Initial background probe + auto-update check
     let st_probe = state.clone();

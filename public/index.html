@@ -1747,7 +1747,37 @@
         if (PARALLEL_STREAMS <= 1 || !size || size < CHUNK_THRESHOLD) {
           const res = await fetch(url, { signal: abortCtrl.signal });
           if (!res.ok) throw new Error(`Download failed (${res.status})`);
-          const blob = await res.blob();
+          const totalLen = parseInt(res.headers.get('content-length') || String(size || 0), 10) || size || 0;
+          let blob = null;
+          if (res.body && typeof res.body.getReader === 'function') {
+            const reader = res.body.getReader();
+            const chunks = [];
+            let received = 0;
+            let lastUi = 0;
+            while (true) {
+              const { done, value } = await reader.read();
+              if (done) break;
+              if (cancelled) throw new Error('Cancelled');
+              chunks.push(value);
+              received += value.byteLength;
+              const now = performance.now();
+              if (now - lastUi >= 100) {
+                lastUi = now;
+                const elapsedSec = Math.max(0.05, (now - startedAt) / 1000);
+                const speed = formatBytes(received / elapsedSec) + '/s';
+                if (totalLen > 0) {
+                  const pct = Math.min(99, Math.round((received / totalLen) * 100));
+                  fillEl.style.width = pct + '%';
+                  metaEl.textContent = `${pct}% · ${speed}`;
+                } else {
+                  metaEl.textContent = `${formatBytes(received)} · ${speed}`;
+                }
+              }
+            }
+            blob = new Blob(chunks, { type: 'application/octet-stream' });
+          } else {
+            blob = await res.blob();
+          }
           if (cancelled) throw new Error('Cancelled');
           cancelBtn.remove();
           const elapsedSec = Math.max(0.001, (performance.now() - startedAt) / 1000);
