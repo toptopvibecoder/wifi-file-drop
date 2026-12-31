@@ -1148,10 +1148,11 @@ async fn api_upload_single(
                 .into_response();
         }
     };
-    // 2 MB buffered writer: collapses thousands of 8KB TCP packets into large sequential SSD writes!
-    let mut file = tokio::io::BufWriter::with_capacity(2 * 1024 * 1024, raw_file);
+    // 4 MB buffered writer: collapses thousands of TCP packets into large sequential SSD writes!
+    let mut file = tokio::io::BufWriter::with_capacity(4 * 1024 * 1024, raw_file);
 
     let mut stream = body.into_data_stream();
+    let mut pending_bytes: u64 = 0;
     while let Some(chunk_res) = stream.next().await {
         match chunk_res {
             Ok(bytes) => {
@@ -1162,10 +1163,14 @@ async fn api_upload_single(
                     )
                         .into_response();
                 }
-                if let Some(t) = state.active_transfers.lock().unwrap().get_mut(&transfer_id) {
-                    t.received += bytes.len() as u64;
+                pending_bytes += bytes.len() as u64;
+                if pending_bytes >= 256 * 1024 {
+                    if let Some(t) = state.active_transfers.lock().unwrap().get_mut(&transfer_id) {
+                        t.received += pending_bytes;
+                    }
+                    pending_bytes = 0;
+                    state.broadcast_transfers(false);
                 }
-                state.broadcast_transfers(false);
             }
             Err(e) => {
                 return (
@@ -1174,6 +1179,11 @@ async fn api_upload_single(
                 )
                     .into_response();
             }
+        }
+    }
+    if pending_bytes > 0 {
+        if let Some(t) = state.active_transfers.lock().unwrap().get_mut(&transfer_id) {
+            t.received += pending_bytes;
         }
     }
 
@@ -2187,6 +2197,31 @@ fn spawn_udp_discovery(state: Arc<AppState>) {
     });
 }
 
+struct NoDelayListener(TcpListener);
+
+impl axum::serve::Listener for NoDelayListener {
+    type Io = tokio::net::TcpStream;
+    type Addr = SocketAddr;
+
+    async fn accept(&mut self) -> (Self::Io, Self::Addr) {
+        loop {
+            match self.0.accept().await {
+                Ok((stream, addr)) => {
+                    let _ = stream.set_nodelay(true);
+                    return (stream, addr);
+                }
+                Err(_) => {
+                    tokio::time::sleep(Duration::from_millis(50)).await;
+                }
+            }
+        }
+    }
+
+    fn local_addr(&self) -> std::io::Result<Self::Addr> {
+        self.0.local_addr()
+    }
+}
+
 pub async fn start_http_server(shared_dir: PathBuf) -> Result<(u16, Arc<AppState>), std::io::Error> {
     let listener = match TcpListener::bind("0.0.0.0:8080").await {
         Ok(l) => l,
@@ -2288,7 +2323,7 @@ pub async fn start_http_server(shared_dir: PathBuf) -> Result<(u16, Arc<AppState
 
     tokio::spawn(async move {
         let _ = axum::serve(
-            listener,
+            NoDelayListener(listener),
             app.into_make_service_with_connect_info::<SocketAddr>(),
         )
         .await;
